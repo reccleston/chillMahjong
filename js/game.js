@@ -162,7 +162,8 @@ export class Game {
 
   async playHand() {
     this.setupHand();
-    this.emit('handStart', { dealer: this.dealer, roundWind: this.roundWind });
+    // Waits for the table to finish its deal animation (the headless sim has no hook, so no wait).
+    await this.waitHook('handStart', { dealer: this.dealer, roundWind: this.roundWind });
     let seat = this.dealer;
     let mode = 'drawn'; // the dealer starts with 14 tiles
     // The dealer's 14th tile counts as drawn.

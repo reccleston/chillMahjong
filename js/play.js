@@ -76,6 +76,7 @@ function startGame(root, cfg) {
   const V = {
     speed: cfg.speed, coach: cfg.coach, sel: null, turn: null, claim: null,
     advice: null, ticker: '', menu: false, modal: null, dead: false,
+    preDeal: true, heldFlowers: [], // flowers swapped during the deal wait until it has played
   };
   const human = {
     decideTurn(game, seat, opts) {
@@ -104,7 +105,7 @@ function startGame(root, cfg) {
   };
   const game = new Game({
     minFan: cfg.minFan, length: cfg.length, controllers, names,
-    hooks: { handEnd: (res) => showHandEnd(res) },
+    hooks: { handStart: () => dealAnim(), handEnd: (res) => showHandEnd(res) },
   });
 
   root.innerHTML = `<div class="table-wrap">
@@ -122,10 +123,102 @@ function startGame(root, cfg) {
     if (type === 'discard') { clack(); V.sel = null; }
     if (type === 'claim') { banner(d.seat, d.type); clack(1.2); if (d.seat === broSeat) broSay(d.type); }
     if (type === 'kong') { banner(d.seat, 'kong'); if (d.seat === broSeat) broSay('kong'); }
-    if (type === 'flower') banner(d.seat, 'flower');
+    if (type === 'flower') { if (V.preDeal) V.heldFlowers.push(d.seat); else banner(d.seat, 'flower'); }
     if (type === 'claimsClosed' && V.claim) { V.claim = null; V.advice = null; }
     if (['log', 'discard', 'claim', 'kong', 'flower', 'draw', 'handStart', 'turn'].includes(type)) render();
   });
+
+  // ------------------------------------------------------------ the deal
+  // The 144 tiles sit as a mound in the middle, then fly out to the players the traditional way: from the
+  // dealer around the table, four at a time three times, then one each, then the dealer's extra tile.
+  const DEAL_SPEED = { slow: 1.35, normal: 1, fast: 0.6 };
+  async function dealAnim() {
+    const done = () => {
+      V.preDeal = false;
+      tableEl.classList.remove('dealing');
+      tableEl.classList.add('just-dealt');
+      setTimeout(() => tableEl.classList.remove('just-dealt'), 500);
+      const held = V.heldFlowers.splice(0);
+      held.forEach((s, i) => setTimeout(() => !V.dead && banner(s, 'flower'), i * 450));
+    };
+    if (V.dead) return;
+    render();
+    const wrap = root.querySelector('.table-wrap');
+    const compass = tableEl.querySelector('.compass');
+    const targets = [tableEl.querySelector('.hand'), ...[1, 2, 3].map((s) => tableEl.querySelector(`.opp-${POS[s]} .opp-tiles`))];
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !wrap || !compass || targets.some((t) => !t)) return done();
+
+    tableEl.classList.add('dealing');
+    const k = DEAL_SPEED[V.speed] || 1;
+    const W = wrap.getBoundingClientRect();
+    const c = compass.getBoundingClientRect();
+    const cx = c.left + c.width / 2 - W.left, cy = c.top + c.height / 2 - W.top;
+    const tw = Math.round(Math.max(9, Math.min(21, Math.min(W.width, W.height) / 34)));
+    const th = tw * 1.33;
+    const layer = document.createElement('div');
+    layer.className = 'deal-layer';
+    layer.style.setProperty('--tw', `${tw}px`);
+    layer.innerHTML = '<p class="deal-hint">Dealing… <small>tap to skip</small></p>';
+    wrap.appendChild(layer);
+
+    // The mound: 8×8, 6×6, 5×5, 4×4 and 3 on top = 144 tiles.
+    const pile = [];
+    [[8, 8], [6, 6], [5, 5], [4, 4], [3, 1]].forEach(([cols, rows], li) => {
+      for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+        const el = document.createElement('div');
+        el.className = 'tile back deal-t';
+        el.style.left = `${cx + (q - (cols - 1) / 2) * tw - tw / 2}px`;
+        el.style.top = `${cy + (r - (rows - 1) / 2) * th * 0.55 - li * th * 0.42 - th / 2 + th * 0.6}px`;
+        el.style.zIndex = li * 20 + r;
+        layer.appendChild(el);
+        pile.push(el);
+      }
+    });
+
+    let skip = false, wake = null;
+    const wait = (ms) => new Promise((res) => { if (skip) return res(); const t = setTimeout(res, ms); wake = () => { clearTimeout(t); res(); }; });
+    layer.addEventListener('click', () => { skip = true; if (wake) wake(); });
+    layer.animate([{ opacity: 0, transform: 'scale(0.85)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
+    await wait(450 * k);
+
+    const dealt = [0, 0, 0, 0];
+    const hw = targets[0].querySelector('.tile')?.offsetWidth || 40; // your hand's tile width (laid out, just hidden)
+    const fly = (seat, n) => {
+      const tr = targets[seat].getBoundingClientRect();
+      for (let i = 0; i < n && pile.length; i++) {
+        const el = pile.pop();
+        const from = el.getBoundingClientRect();
+        // Your tiles land along your hand, left to right; the others land on each player's tile count.
+        const tx = seat === 0 ? tr.left + tr.width / 2 + (dealt[0] - 6.5) * (hw + 2) : tr.left + 14 + dealt[seat] * 3;
+        const ty = tr.top + tr.height / 2;
+        dealt[seat]++;
+        // Tiles stay where they land, so each hand visibly fills up; the real tiles replace them at the end.
+        const end = `translate(${tx - from.left - from.width / 2}px, ${ty - from.top - from.height / 2}px) rotate(${seat % 2 ? 90 : 0}deg) scale(${seat === 0 ? Math.min(2.2, hw / tw) : 1})`;
+        el.style.zIndex = 500 + dealt[seat];
+        el.animate([{ transform: 'none' }, { transform: end }], { duration: 430 * k, delay: i * 35 * k, easing: 'cubic-bezier(.25,.75,.3,1)', fill: 'forwards' });
+      }
+    };
+    const order = [0, 1, 2, 3].map((i) => (game.dealer + i) % 4);
+    const packets = [];
+    for (let r = 0; r < 3; r++) for (const s of order) packets.push([s, 4]);
+    for (const s of order) packets.push([s, 1]);
+    packets.push([game.dealer, 1]);
+    for (const [s, n] of packets) {
+      if (skip || V.dead) break;
+      fly(s, n);
+      await wait(150 * k);
+    }
+    await wait(450 * k);
+    // What's left of the mound becomes the wall.
+    if (!skip && !V.dead) {
+      layer.querySelector('.deal-hint').remove();
+      pile.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(0.6)' }], { duration: 380, fill: 'forwards' }));
+      layer.querySelectorAll('.deal-t').forEach((el) => { if (!pile.includes(el)) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }); });
+      await wait(380);
+    }
+    layer.remove();
+    done();
+  }
 
   function banner(seat, type) {
     const el = document.createElement('div');
@@ -368,6 +461,7 @@ function startGame(root, cfg) {
 
   async function showHandEnd(res) {
     V.turn = null; V.claim = null; V.advice = null;
+    V.preDeal = true; // the next hand's flowers wait for its deal
     render();
     if (!res.drawGame) {
       banner(res.winner, res.selfDraw ? 'zimo' : 'win');

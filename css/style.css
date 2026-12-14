@@ -562,6 +562,16 @@ body.labels .tile .lab {
 .word-pop .word-grid { grid-template-columns: 1fr; }
 .word-pop .word-card { border: 0; background: transparent; padding: 0; }
 
+/* the deal */
+.deal-layer { position: absolute; inset: 0; z-index: 14; cursor: pointer; }
+.deal-layer .deal-t { position: absolute; --w: var(--tw); margin: 0; outline: 1px solid rgba(240, 207, 134, 0.35); outline-offset: -1px; filter: brightness(1.15); will-change: transform; }
+.deal-hint { position: absolute; left: 0; right: 0; bottom: 34%; margin: 0; text-align: center; color: var(--gold2); font: 600 15px var(--serif); text-shadow: 0 1px 4px #000; pointer-events: none; }
+.deal-hint small { display: block; font: 12px var(--sans); color: var(--muted); }
+.table.dealing .hand > *, .table.dealing .opp-tiles, .table.dealing .my-melds, .table.dealing .status, .table.dealing .actions > *, .table.dealing .coach { visibility: hidden; }
+.table.dealing .compass .wall, .table.dealing .compass .ticker { opacity: 0; }
+.table.just-dealt .hand > * { animation: dealIn 0.35s ease-out both; }
+@keyframes dealIn { from { opacity: 0; transform: translateY(6px); } }
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 720px) {

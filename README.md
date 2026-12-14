@@ -17,6 +17,9 @@ in Safari, then Share → Add to Home Screen.
   - Difficulty, from easiest: **Easy** (relaxed, makes mistakes), **Normal** (efficient), **Hard** (efficient, and
     plays safe tiles when someone looks close to winning), **Auntie** (all of Hard, plus keeps valuable
     honor pairs, chases flush hands, and starts playing safe sooner).
+  - The deal: every hand opens with all 144 tiles stacked as a mound in the middle, flying out to the players
+    the traditional way (from the dealer around the table, 4 at a time three times, then 1 each, then the
+    dealer's extra tile). The rest becomes the wall. Follows the bot speed; tap to skip.
   - Discarding: tap a tile to lift it, tap it again to put it back, press **Discard** to throw it (or arrow keys
     and Enter on a keyboard). Every story puzzle works the same way: tap a chosen tile again to deselect it.
   - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).

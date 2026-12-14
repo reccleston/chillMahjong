@@ -2,6 +2,29 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.5.0, the deal
+
+**What changed**
+- Each hand (from Play and in the story's table games) starts with a deal animation: 144 face-down tiles as a
+  stepped mound (8×8, 6×6, 5×5, 4×4, 3) over the centre, then 4-4-4-1 packets fly to each seat from the dealer
+  around the table, plus the dealer's 14th. Tiles stay where they land (your row, the others' stacks) until the
+  real hand fades in; the leftover mound fades into the wall. Timing follows the bot speed (slow ×1.35, fast
+  ×0.6); a tap skips; `prefers-reduced-motion` skips it entirely.
+- Engine: `handStart` is now an awaited hook, so nobody plays until the deal finishes. The headless sim has no
+  hook and is unaffected.
+- Flower banners from tiles swapped during the deal are held and shown after it lands.
+
+**Why**
+- The owner wanted to see the dealing: a mountain of tiles in the middle flying to the hands.
+
+**Findings**
+- First version: tile backs blended into the felt (a style rule replaced their ivory edge) and the dealt tiles
+  vanished on landing, so hands looked empty during the deal. Fixed both.
+
+**Tested**
+- Browser at desktop, 375×812 and 844×390: mound, flights, hands filling, real hand after (13 each, dealer 14),
+  tap to skip, story chapter 8 game. `tools/sim.mjs` no problems. No console errors.
+
 ## 2026-12-14: v0.4.4, tap again to deselect
 
 **What changed**
