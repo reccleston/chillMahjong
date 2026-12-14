@@ -2,6 +2,29 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.6.0, action messages and the draw
+
+**What changed**
+- Bottom-right action feed in the game: a note for each draw, discard, call (碰/吃/槓 and from whom), kong and
+  flower. Up to three at once, each fades in, holds about 2 s (scaled by bot speed) and fades out. It sits just
+  above your own panel so it never covers your tiles or buttons. Your own draws name the tile ("You drew 6
+  Bamboo"); the others' just say they drew.
+- Wind colours: East 東 jade, South 南 red, West 西 silver, North 北 blue, on the notes and on the wind character
+  of every name card.
+- Draw animation: a tile flies from the wall (centre) to the player who drew. Yours is face up and lands in its
+  slot (the real tile stays hidden until it lands); the others' are face down and land on their tile count.
+  Skipped with `prefers-reduced-motion`.
+- Nothing shows during the deal; those flower swaps are covered by the held flower banners.
+
+**Why**
+- The owner asked why only Discard showed on their turn (the draw is automatic). Making every action visible,
+  including the draw, answers that at the table.
+
+**Tested**
+- Browser at desktop, 375×812 and 844×390: notes for draws, discards and the wind colours per seat; newest at the
+  bottom; ~2 s at full opacity then fades; the feed stays above your panel; drawn tile flies and lands.
+  No console errors.
+
 ## 2026-12-14: v0.5.0, the deal
 
 **What changed**

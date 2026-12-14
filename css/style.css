@@ -572,6 +572,21 @@ body.labels .tile .lab {
 .table.just-dealt .hand > * { animation: dealIn 0.35s ease-out both; }
 @keyframes dealIn { from { opacity: 0; transform: translateY(6px); } }
 
+/* action messages: one colour per seat wind (East jade, South red, West silver, North blue) */
+.w0 { --wc: #5cc08c; } .w1 { --wc: #e8675c; } .w2 { --wc: #d9dee3; } .w3 { --wc: #78a4ec; }
+.wind.w0, .wind.w1, .wind.w2, .wind.w3 { color: var(--wc); font-weight: 700; }
+.act-feed { position: absolute; right: 10px; bottom: 120px; z-index: 13; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; pointer-events: none; max-width: min(300px, 62vw); }
+.act-note { display: flex; gap: 7px; align-items: center; padding: 5px 10px 5px 7px; border-radius: 10px; background: rgba(14, 10, 8, 0.82); border: 1px solid color-mix(in srgb, var(--wc) 55%, transparent); border-left: 4px solid var(--wc); color: var(--cream); font-size: 13px; line-height: 1.3; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); animation: noteLife var(--life, 2600ms) ease forwards; }
+.act-note .wind { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--wc) 22%, transparent); color: var(--wc); font: 700 14px var(--serif); }
+.act-note b { color: var(--gold2); font-weight: 600; }
+@keyframes noteLife { 0% { opacity: 0; transform: translateX(14px); } 10% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 500px) { .act-note { font-size: 12px; padding: 4px 8px 4px 5px; } .act-note .wind { width: 19px; height: 19px; font-size: 12px; } }
+
+/* the drawn tile in flight */
+.draw-ghost { position: absolute; z-index: 13; pointer-events: none; }
+.draw-ghost .tile { --w: var(--tw); margin: 0; }
+.hand .tile.incoming { visibility: hidden; }
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 720px) {

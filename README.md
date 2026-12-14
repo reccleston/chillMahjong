@@ -20,6 +20,10 @@ in Safari, then Share → Add to Home Screen.
   - The deal: every hand opens with all 144 tiles stacked as a mound in the middle, flying out to the players
     the traditional way (from the dealer around the table, 4 at a time three times, then 1 each, then the
     dealer's extra tile). The rest becomes the wall. Follows the bot speed; tap to skip.
+  - Action messages: every draw, discard, call, kong and flower shows a short note in the bottom-right corner
+    that fades in and out, coloured by seat wind (東 East jade, 南 South red, 西 West silver, 北 North blue; the
+    same colours mark the winds on the name cards). Each draw flies a tile from the wall to that player; yours
+    turns face up as it lands.
   - Discarding: tap a tile to lift it, tap it again to put it back, press **Discard** to throw it (or arrow keys
     and Enter on a keyboard). Every story puzzle works the same way: tap a chosen tile again to deselect it.
   - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).

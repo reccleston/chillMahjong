@@ -125,8 +125,72 @@ function startGame(root, cfg) {
     if (type === 'kong') { banner(d.seat, 'kong'); if (d.seat === broSeat) broSay('kong'); }
     if (type === 'flower') { if (V.preDeal) V.heldFlowers.push(d.seat); else banner(d.seat, 'flower'); }
     if (type === 'claimsClosed' && V.claim) { V.claim = null; V.advice = null; }
+    if (type === 'draw' && d.seat === 0 && !V.preDeal) V.incoming = true; // hidden until its flight lands
     if (['log', 'discard', 'claim', 'kong', 'flower', 'draw', 'handStart', 'turn'].includes(type)) render();
+    if (!V.preDeal) actionNote(type, d);
+    if (type === 'draw' && !V.preDeal) flyDraw(d.seat, d.tile);
   });
+
+  // ------------------------------------------------------------ action messages
+  // A short note for every move, bottom right, coloured by the player's seat wind.
+  const CALL_NAME = { pung: '碰 Pung', chow: '吃 Chow', kong: '槓 Kong' };
+  function actionNote(type, d) {
+    const who = (s) => (s === 0 ? 'You' : names[s]);
+    let text = null;
+    if (type === 'draw') text = d.seat === 0 ? `You drew <b>${shortName(d.tile)}</b>${game.drawn?.replacement ? ' (replacement)' : ''}` : `${who(d.seat)} drew a tile`;
+    else if (type === 'discard') text = `${who(d.seat)} discarded <b>${shortName(d.tile)}</b>`;
+    else if (type === 'claim') text = `${who(d.seat)} called ${CALL_NAME[d.type] || d.type} on <b>${shortName(d.tile)}</b> from ${d.from === 0 ? 'you' : names[d.from]}`;
+    else if (type === 'kong') text = `${who(d.seat)} made a ${d.kind === 'concealed' ? 'concealed ' : ''}槓 Kong of <b>${shortName(d.tile)}</b>`;
+    else if (type === 'flower') text = `${who(d.seat)} set aside <b>${shortName(d.tile)}</b>`;
+    if (!text) return;
+    noteHTML(d.seat, text);
+  }
+  function noteHTML(seat, text) {
+    const wrap = root.querySelector('.table-wrap');
+    if (!wrap) return;
+    let feed = wrap.querySelector('.act-feed');
+    if (!feed) { feed = document.createElement('div'); feed.className = 'act-feed'; feed.setAttribute('aria-hidden', 'true'); wrap.appendChild(feed); }
+    // Sit just above your own panel so it never covers your tiles or buttons.
+    const me = tableEl.querySelector('.me');
+    if (me) feed.style.bottom = `${Math.max(8, wrap.getBoundingClientRect().bottom - me.getBoundingClientRect().top + 8)}px`;
+    const w = game.seatWind(seat);
+    const el = document.createElement('div');
+    el.className = `act-note w${w}`;
+    el.style.setProperty('--life', `${Math.round(2600 * (DEAL_SPEED[V.speed] || 1))}ms`);
+    el.innerHTML = `<span class="wind">${WIND_CN[w]}</span><span>${text}</span>`;
+    feed.appendChild(el);
+    while (feed.children.length > 3) feed.firstChild.remove();
+    el.addEventListener('animationend', () => el.remove());
+  }
+
+  // ------------------------------------------------------------ the draw
+  // A tile flies from the wall in the middle to the player who drew it. Yours turns face up as it lands.
+  function flyDraw(seat, tile) {
+    const wrap = root.querySelector('.table-wrap');
+    const from = tableEl.querySelector('.compass');
+    const to = seat === 0 ? tableEl.querySelector('.hand .tile.incoming') : tableEl.querySelector(`.opp-${POS[seat]} .opp-tiles .count`);
+    const land = () => { if (seat === 0) { V.incoming = false; tableEl.querySelector('.hand .tile.incoming')?.classList.remove('incoming'); } };
+    if (!wrap || !from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
+    const W = wrap.getBoundingClientRect(), f = from.getBoundingClientRect(), t = to.getBoundingClientRect();
+    const tw = seat === 0 ? t.width : Math.max(12, Math.min(24, t.height * 0.7));
+    const g = document.createElement('div');
+    g.className = 'draw-ghost';
+    g.style.setProperty('--tw', `${tw}px`);
+    g.innerHTML = tileHTML(seat === 0 ? tile : -1);
+    g.style.left = `${f.left + f.width / 2 - W.left - tw / 2}px`;
+    g.style.top = `${f.top + f.height / 2 - W.top - tw * 0.67}px`;
+    wrap.appendChild(g);
+    const dx = t.left + t.width / 2 - (f.left + f.width / 2), dy = t.top + t.height / 2 - (f.top + f.height / 2);
+    const k = DEAL_SPEED[V.speed] || 1;
+    const a = g.animate([
+      { transform: 'translate(0, 0) scale(0.6)', opacity: 0 },
+      { transform: `translate(${dx * 0.15}px, ${dy * 0.15}px) scale(0.75)`, opacity: 1, offset: 0.15 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1)`, opacity: 1 },
+    ], { duration: 420 * k, easing: 'cubic-bezier(.3,.7,.35,1)' });
+    a.onfinish = a.oncancel = () => { g.remove(); land(); };
+    // If the table moves on first (fast bots), don't leave the tile hidden.
+    setTimeout(() => { if (g.isConnected) { g.remove(); land(); } }, 420 * k + 300);
+  }
 
   // ------------------------------------------------------------ the deal
   // The 144 tiles sit as a mound in the middle, then fly out to the players the traditional way: from the
@@ -247,7 +311,7 @@ function startGame(root, cfg) {
     const p = game.p[s];
     const w = game.seatWind(s);
     return `<div class="opp opp-${POS[s]} ${game.turn === s ? 'active' : ''}">
-      <div class="who">${avatar(cast[s])}<div class="nm"><b>${names[s]}</b><small><span class="wind">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
+      <div class="who">${avatar(cast[s])}<div class="nm"><b>${names[s]}</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
       <div class="opp-tiles"><span class="count">${tileHTML(-1)}<b>×${p.hand.length}</b></span>${p.melds.map((m) => meldHTML(m)).join('')}${flowersHTML(p.flowers)}</div>
     </div>`;
   }
@@ -275,6 +339,7 @@ function startGame(root, cfg) {
         i === V.sel ? 'sel' : '',
         i === hintIdx ? 'hint' : '',
         drawnLast && i === p.hand.length - 1 ? 'drawn' : '',
+        V.incoming && i === p.hand.length - 1 ? 'incoming' : '',
         myTurn ? 'can' : '',
         claimTiles != null && t === claimTiles ? 'match' : '',
       ].join(' ');
@@ -351,7 +416,7 @@ function startGame(root, cfg) {
       </div>
       <div class="me ${game.turn === 0 ? 'active' : ''}">
         <div class="me-row">
-          <div class="who">${avatar('you')}<div class="nm"><b>You</b><small><span class="wind">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
+          <div class="who">${avatar('you')}<div class="nm"><b>You</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
           <div class="my-melds">${me.melds.map((m) => meldHTML(m, false)).join('')}${flowersHTML(me.flowers)}</div>
           <div class="status">${statusHTML()}</div>
         </div>
