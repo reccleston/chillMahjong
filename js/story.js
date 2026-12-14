@@ -114,7 +114,7 @@ function runChapter(root, ch, params) {
 
   function feedback() {
     if (!state.msg) return '';
-    return `<div class="feedback ${state.ok ? 'ok' : 'no'}">${state.msg}</div>`;
+    return `<div class="feedback ${state.ok ? 'ok' : 'no'}">${state.msg}${state.auto ? ' <span class="moving-on">On to the next one…</span>' : ''}</div>`;
   }
 
   root.addEventListener('click', (e) => {
@@ -122,7 +122,7 @@ function runChapter(root, ch, params) {
     const a = e.target.closest('[data-a]');
     if (a) {
       const act = a.dataset.a;
-      if (act === 'next' || act === 'skip') { page++; state = {}; clack(0.4); render(); window.scrollTo(0, 0); }
+      if (act === 'next' || act === 'skip') goNext();
       if (act === 'prev') { page = Math.max(0, page - 1); state = {}; render(); }
       if (act === 'check') checkPick(pg);
       return;
@@ -178,6 +178,8 @@ function runChapter(root, ch, params) {
     }
   });
 
+  function goNext() { page++; state = {}; clack(0.4); render(); window.scrollTo(0, 0); }
+
   function checkPick(pg) {
     const tiles = pg.type === 'waits' ? pg.candidates : pg.tiles;
     const picked = [...(state.sel || [])].map((i) => tiles[i]);
@@ -196,6 +198,13 @@ function runChapter(root, ch, params) {
     state.ok = ok;
     state.solved = ok || (pg.type === 'waits' && state.tries >= 2);
     if (ok) chime([659, 784]);
+    if (ok && pg.autoNext) {
+      // Let Grandma's reply show for a moment, then carry on without a Next tap.
+      state.auto = true;
+      const here = page;
+      const mine = state;
+      setTimeout(() => { if (page === here && state === mine && root.isConnected) goNext(); }, 1800);
+    }
     render();
   }
 

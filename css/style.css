@@ -555,6 +555,8 @@ body.labels .tile .lab {
 .pron .pr i { font-style: normal; font-family: var(--serif); font-weight: 700; margin-right: 2px; }
 .pron .pr.tip-on { background: rgba(217, 168, 78, 0.2); border-radius: 3px; }
 
+.feedback .moving-on { display: block; margin-top: 4px; font-size: 13px; opacity: 0.75; font-style: italic; }
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 720px) {

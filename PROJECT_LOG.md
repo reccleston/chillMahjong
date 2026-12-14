@@ -2,6 +2,19 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.4.2, chapter 1 moves on after the suit check
+
+**What changed**
+- Chapter 1's "tap every Bamboo tile" puzzle: once the player taps Check and is right, Grandma's reply shows
+  with "On to the next one…" and the next puzzle opens after 1.8 s, no Next tap needed. A wrong answer stays
+  on the puzzle as before. It's a per-page flag (`autoNext: true` in storydata.js), so other puzzles can opt in.
+
+**Why**
+- The owner asked for the tutorial to carry on by itself after the suit check.
+
+**Tested**
+- Browser: wrong answer stays put; the right answer shows the reply, then "Now tap all the 5s" opens by itself.
+
 ## 2026-12-14: published
 
 - Public repo github.com/reccleston/chillMahjong, GitHub Pages from `main` at

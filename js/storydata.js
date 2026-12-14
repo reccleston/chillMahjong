@@ -29,6 +29,7 @@ export const CHAPTERS = [
       { type: 'pick', who: 'nainai', text: 'Your turn. Tap <b>every Bamboo tile</b>, then press Check.',
         tiles: [p(4), s(3), m(7), s(1), p(9), s(8), m(2), Wh, s(5), p(1)],
         check: (sel, tiles) => sameSet(sel, tiles.filter((t) => t >= 18 && t <= 26)),
+        autoNext: true, // a correct answer moves straight on to the next puzzle
         right: 'Lovely. And you spotted the bird!', wrong: 'Not quite. Bamboo tiles have green and blue sticks, and the 1 is the bird.' },
       { type: 'pick', who: 'nainai', text: 'Now tap <b>all the 5s</b>, in any suit.',
         tiles: [m(5), p(6), s(5), m(3), p(5), s(4), E, m(8), p(2)],
