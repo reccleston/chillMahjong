@@ -6,7 +6,7 @@ Newest first. What changed, why, and what was tested.
 
 **What changed**
 - Game: tapping the lifted tile again puts it back; the Discard button throws it (a second tap used to discard).
-  Prompt reads "Your turn: tap a tile, then Discard", and chapter 7's instructions say the same.
+  Prompt reads "Your turn: tap a tile, then Discard", and chapter 8's instructions say the same.
 - Story "which tiles win?" and pick puzzles: selections stay changeable until the answer is right, including
   after the answer has been revealed, so the player can deselect their wrong pick and check the right one.
 - Story discard puzzles: tap your discard again to take it back (Grandma's suggested tile stays highlighted)
