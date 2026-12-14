@@ -6,11 +6,11 @@ import { mountPlay } from './play.js';
 import { mountRules } from './rulespage.js';
 import { mountTiles } from './gallery.js';
 import { mountStory } from './story.js';
-import { mountWords } from './vocabpage.js';
+import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { topbar, seg, wireSegs, wireTooltips } from './ui.js';
 
-export const APP_VERSION = '0.4.2';
+export const APP_VERSION = '0.4.3';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -118,7 +118,7 @@ new MutationObserver(() => {
   glossQueued = true;
   requestAnimationFrame(() => { glossQueued = false; document.querySelectorAll(GLOSS_AREAS).forEach(glossify); });
 }).observe(app, { childList: true, subtree: true });
-wireTooltips(document.body, '.term', (el) => termTip(el.dataset.term), { onOpenClick: (el) => { location.hash = `#words?w=${el.dataset.term}`; } });
+wireTooltips(document.body, '.term', (el) => termTip(el.dataset.term), { key: (el) => el.dataset.term, onOpenClick: (el) => openWordCard(el.dataset.term) });
 window.addEventListener('hashchange', route);
 route();
 

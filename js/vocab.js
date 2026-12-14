@@ -516,7 +516,7 @@ export function termTip(id) {
   const w = WORD_BY_ID[id];
   if (!w) return '';
   return `<div class="tip-term"><span class="cn big">${w.cn}</span><div><b>${w.en}</b><em>Mandarin ${w.py}${w.yue ? ` · Cantonese ${w.yue}` : ''}</em></div></div>
-    <p class="tip-kind">Literally ${w.lit}</p><p>${w.text}</p><p class="tip-more">More in Words &amp; Sayings</p>`;
+    <p class="tip-kind">Literally ${w.lit}</p><p>${w.text}</p><p class="tip-more">Tap again to see it animated</p>`;
 }
 
 /** Areas of the app where words get underlined. */

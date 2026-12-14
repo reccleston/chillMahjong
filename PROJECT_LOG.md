@@ -2,6 +2,25 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.4.3, word cards open in place
+
+**What changed**
+- A second tap on an underlined word now opens that word's card (Chinese, pronunciation, explanation,
+  animation) in a pop-up over the current page instead of jumping to Words & Sayings. ‹ Back, Escape or a tap
+  outside closes it, and the player is exactly where they were: same story chapter and page, same game.
+- Fixes found while testing in a game: tapping a word inside Grandma's tip box also folded the box, which
+  redrew it and lost the tap; the table now ignores taps on words. Tooltips also match a word by name, so a
+  redraw between the two taps (bots play while you read) doesn't reset it.
+- The definition box now ends with "Tap again to see it animated".
+
+**Why**
+- The owner opened a word from chapter 3 and had to find their way back to chapter 3 afterwards.
+
+**Tested**
+- Browser: chapter 3 page 6 → word → card → Back lands on the same page. In a game at 375×812 with tips on:
+  first tap shows the definition, second opens the card over the table, Back returns to the same hand.
+  No console errors.
+
 ## 2026-12-14: v0.4.2, chapter 1 moves on after the suit check
 
 **What changed**

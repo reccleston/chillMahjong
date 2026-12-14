@@ -39,9 +39,11 @@ const TIP_SELECTORS = new Set();
 export function wireTooltips(root, selector, contentFor, opts = {}) {
   const tip = document.getElementById('tip');
   TIP_SELECTORS.add(selector);
-  let current = null;
+  let current = null, currentKey = null;
+  // Pages like the game table redraw often, so "the same thing" is matched by key, not by element.
+  const same = (el) => current === el || (opts.key && currentKey != null && opts.key(el) === currentKey);
   const show = (el) => {
-    current = el;
+    current = el; currentKey = opts.key ? opts.key(el) : null;
     tip.innerHTML = contentFor(el);
     tip.hidden = false;
     const r = el.getBoundingClientRect();
@@ -57,16 +59,16 @@ export function wireTooltips(root, selector, contentFor, opts = {}) {
   };
   const hide = () => {
     if (!current) return;
-    tip.hidden = true; current = null;
+    tip.hidden = true; current = null; currentKey = null;
     document.querySelectorAll('.tip-on').forEach((x) => x.classList.remove('tip-on'));
   };
   const over = (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest(selector); if (el && root.contains(el)) show(el); };
-  const out = (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest(selector); if (el && !el.contains(e.relatedTarget) && current === el) hide(); };
+  const out = (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest(selector); if (el && !el.contains(e.relatedTarget) && current === el && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(selector) && same(e.relatedTarget.closest(selector)))) hide(); };
   const click = (e) => {
     const el = e.target.closest(selector);
-    if (el && root.contains(el)) {
-      if (current === el && opts.onOpenClick) { hide(); opts.onOpenClick(el); }
-      else if (current === el) hide();
+    if (el && (root.contains(el) || (opts.key && same(el)))) {
+      if (same(el) && opts.onOpenClick) { hide(); opts.onOpenClick(el); }
+      else if (same(el)) hide();
       else show(el);
       return;
     }

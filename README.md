@@ -36,7 +36,8 @@ in Safari, then Share → Add to Home Screen.
   Mandarin voice. Hover or tap 普 (Mandarin) and 粵 (Cantonese) to see which is which. Search and filter by
   group; `#words?w=<id>` opens one word.
 - **The words in the game**: vocabulary words are underlined on the Rules, Tiles & Sets, story and coach
-  text. Hover or tap for the meaning; click or tap again to open it in Words & Sayings. Calls show as
+  text. Hover or tap for the meaning; click or tap again to open its card and animation in a pop-up over the
+  page, and ‹ Back closes it right where you were (same story page, same game). Calls show as
   碰 Pung!, 吃 Chow!, 槓 Kong!, 胡 Hu! and 自摸 Zimo!; the ready status says 聽牌; the fan list on the
   results screen and in the Rules shows each item's Chinese name. Optional: calls spoken aloud in Cantonese
   (Settings).

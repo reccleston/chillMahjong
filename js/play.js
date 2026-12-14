@@ -286,6 +286,7 @@ function startGame(root, cfg) {
   }
 
   tableEl.addEventListener('click', (e) => {
+    if (e.target.closest('.term')) return; // an underlined word: its definition handles the tap
     const tileEl = e.target.closest('.hand .tile');
     if (tileEl && V.turn) {
       const i = +tileEl.dataset.i;

@@ -98,3 +98,39 @@ function cardHTML(w) {
     <div class="word-stage" data-stage="${w.id}"></div>
   </article>`;
 }
+
+/**
+ * A word's card in a pop-up over whatever the player is doing (a story chapter, a game, the rules), so
+ * closing it puts them straight back where they were.
+ */
+let openPop = null;
+export function openWordCard(id) {
+  const w = WORDS.find((x) => x.id === id);
+  if (!w) return;
+  if (openPop) openPop();
+  const pop = document.createElement('div');
+  pop.className = 'modal word-pop';
+  pop.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(w.en)}">
+    <button class="btn ghost pop-back" data-close aria-label="Back to where you were">‹ Back</button>
+    <div class="word-grid">${cardHTML(w)}</div></div>`;
+  document.body.appendChild(pop);
+  document.getElementById('tip').hidden = true;
+  const stop = makeStage(pop.querySelector('[data-stage]'), w.frames, { cols: w.cols, rows: w.rows, maxTile: 40 });
+  const unTip = wireTooltips(pop, '.word-pop [data-ptip]', (el) => PRON_TIP[el.dataset.ptip]);
+  const close = () => {
+    stop(); unTip(); pop.remove();
+    document.removeEventListener('keydown', key);
+    window.removeEventListener('hashchange', close);
+    openPop = null;
+  };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  pop.addEventListener('click', (e) => {
+    if (e.target === pop || e.target.closest('[data-close]')) { close(); return; }
+    const b = e.target.closest('[data-say]');
+    if (b) speak(b.dataset.say, b.dataset.lang);
+  });
+  document.addEventListener('keydown', key);
+  window.addEventListener('hashchange', close);
+  openPop = close;
+  pop.querySelector('[data-close]').focus();
+}

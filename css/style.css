@@ -557,6 +557,11 @@ body.labels .tile .lab {
 
 .feedback .moving-on { display: block; margin-top: 4px; font-size: 13px; opacity: 0.75; font-style: italic; }
 
+.word-pop .sheet { padding: 12px 14px 16px; }
+.word-pop .pop-back { min-height: 34px; padding: 4px 12px; margin-bottom: 10px; }
+.word-pop .word-grid { grid-template-columns: 1fr; }
+.word-pop .word-card { border: 0; background: transparent; padding: 0; }
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 720px) {
