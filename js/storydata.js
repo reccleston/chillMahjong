@@ -173,7 +173,7 @@ export const CHAPTERS = [
     id: 'ch8', cn: '家庭夜', title: 'Family Game Night', blurb: 'Your first real hand, with Grandma at your shoulder.',
     pages: [
       { type: 'talk', who: 'nainai', text: "That's everything you need. Lily, Little Tao and Uncle Bao are setting up the table. I'll sit right behind you and whisper tips." },
-      { type: 'talk', who: 'nainai', text: "Tap a tile to lift it, tap again to discard it. When someone discards something you can use, buttons appear: <b>Pung</b>, <b>Chow</b>, <b>Win</b>, or <b>Pass</b>. Stuck? Press <b>Hint</b>." },
+      { type: 'talk', who: 'nainai', text: "Tap a tile to lift it, then press <b>Discard</b>. Changed your mind? Tap it again to put it back. When someone discards something you can use, buttons appear: <b>Pung</b>, <b>Chow</b>, <b>Win</b>, or <b>Pass</b>. Stuck? Press <b>Hint</b>." },
       { type: 'game', id: 'ch8' },
     ],
   },

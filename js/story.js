@@ -128,7 +128,7 @@ function runChapter(root, ch, params) {
       return;
     }
     const pk = e.target.closest('[data-i]');
-    if (pk && (pg.type === 'pick' || pg.type === 'waits') && !state.solved) {
+    if (pk && (pg.type === 'pick' || pg.type === 'waits') && !state.ok) {
       const i = +pk.dataset.i;
       state.sel = state.sel || new Set();
       if (state.sel.has(i)) state.sel.delete(i);
@@ -153,9 +153,11 @@ function runChapter(root, ch, params) {
       return;
     }
     const d = e.target.closest('[data-d]');
-    if (d && pg.type === 'discard' && state.choice == null) {
+    if (d && pg.type === 'discard' && !state.good) {
       const i = +d.dataset.d;
+      if (state.choice === i) { state = { tries: state.tries, bestIdx: state.bestIdx }; render(); return; } // tap again: take it back (the hint stays lit)
       const j = judgeDiscard(pg.hand, pg.hand[i]);
+      state.tries = (state.tries || 0) + 1;
       state.choice = i;
       state.good = j.good;
       state.ok = j.good;
@@ -196,7 +198,7 @@ function runChapter(root, ch, params) {
     }
     state.tries = (state.tries || 0) + 1;
     state.ok = ok;
-    state.solved = ok || (pg.type === 'waits' && state.tries >= 2);
+    state.solved = ok || (pg.type === 'waits' && state.tries >= 2); // Next shows; the picks stay changeable until right
     if (ok) chime([659, 784]);
     if (ok && pg.autoNext) {
       // Let Grandma's reply show for a moment, then carry on without a Next tap.

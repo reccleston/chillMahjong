@@ -17,6 +17,8 @@ in Safari, then Share → Add to Home Screen.
   - Difficulty, from easiest: **Easy** (relaxed, makes mistakes), **Normal** (efficient), **Hard** (efficient, and
     plays safe tiles when someone looks close to winning), **Auntie** (all of Hard, plus keeps valuable
     honor pairs, chases flush hands, and starts playing safe sooner).
+  - Discarding: tap a tile to lift it, tap it again to put it back, press **Discard** to throw it (or arrow keys
+    and Enter on a keyboard). Every story puzzle works the same way: tap a chosen tile again to deselect it.
   - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).
   - Length: one hand, East round, or a full game. Minimum fan to win: 0, 1 or 3.
   - **Hint** at any time: the coach suggests a discard or a call and says why (lonely tiles, edge shapes,

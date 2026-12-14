@@ -196,7 +196,7 @@ function startGame(root, cfg) {
       if (o.win && o.win.allowed) b.push(`<button class="btn win" data-act="win">胡 Win! <small>${o.win.fan} fan</small></button>`);
       for (const k of o.kongs) b.push(`<button class="btn call" data-act="kong" data-t="${k.tile}">槓 Kong ${shortName(k.tile)}</button>`);
       if (V.sel != null) b.push(`<button class="btn primary" data-act="discard">Discard ${shortName(game.p[0].hand[V.sel])}</button>`);
-      else b.push(`<span class="prompt">${o.claimed ? 'Choose a tile to discard' : 'Your turn: tap a tile to discard'}</span>`);
+      else b.push(`<span class="prompt">${o.claimed ? 'Choose a tile to discard' : 'Your turn: tap a tile, then Discard'}</span>`);
       b.push(`<button class="btn ghost" data-act="hint">Hint</button>`);
     } else if (!V.claim) {
       const who = game.turn != null && game.turn !== 0 ? names[game.turn] : '';
@@ -290,7 +290,8 @@ function startGame(root, cfg) {
     const tileEl = e.target.closest('.hand .tile');
     if (tileEl && V.turn) {
       const i = +tileEl.dataset.i;
-      if (V.sel === i) finishTurn({ type: 'discard', tile: game.p[0].hand[i] });
+      // Tap to lift a tile, tap it again to put it back; the Discard button throws it.
+      if (V.sel === i) { V.sel = null; render(); }
       else { V.sel = i; clack(0.35); render(); }
       return;
     }

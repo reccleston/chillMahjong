@@ -2,6 +2,25 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.4.4, tap again to deselect
+
+**What changed**
+- Game: tapping the lifted tile again puts it back; the Discard button throws it (a second tap used to discard).
+  Prompt reads "Your turn: tap a tile, then Discard", and chapter 7's instructions say the same.
+- Story "which tiles win?" and pick puzzles: selections stay changeable until the answer is right, including
+  after the answer has been revealed, so the player can deselect their wrong pick and check the right one.
+- Story discard puzzles: tap your discard again to take it back (Grandma's suggested tile stays highlighted)
+  or tap another tile, until you've found a good one.
+
+**Why**
+- In chapter 4 the answer was explained but the player couldn't deselect their pick to try it. The owner asked
+  for tap-again-to-deselect everywhere.
+
+**Tested**
+- Browser: ch4 wait puzzle (two wrong checks → answer shown → deselect → pick 6 and 9 Bamboo → correct);
+  ch5 discard puzzle (wrong pick → tap again → hint still lit → pick it → "Nice discard!"); game (lift,
+  tap again puts back, lift, Discard → 13 tiles). No console errors.
+
 ## 2026-12-14: v0.4.3, word cards open in place
 
 **What changed**
