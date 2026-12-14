@@ -23,6 +23,9 @@ or an iPhone (add it to the Home Screen and it works offline). Plain ES modules,
 - **Tiles & Sets**: every tile by type; hover (computer) or tap (phone) for its name, Chinese name, pinyin,
   how many are in a set and how it's used. A Sets tab shows each set, some "not a set" examples and a whole
   winning hand.
+- **Xiōngdì 兄弟 ("bro")**: a friend you can bring to any table (Play → "Bring your bro"). He takes the
+  seat across from you, plays about as well as Normal, loves pungs (keeps pairs, calls every pung he can,
+  chases All pungs, rarely chows) and shouts about it in the table log.
 - **Words & Sayings**: 39 classic terms in six groups (calls you say aloud, hands and shapes, at the table,
   scoring and famous wins, tile nicknames, sayings). Each has the Chinese, Mandarin pinyin, Cantonese, the
   literal meaning, when you'd use it, an animated example, and 🔊 buttons that use the device's Cantonese or

@@ -2,7 +2,7 @@
 
 const KEY = 'chillMahjong.v1';
 const DEFAULTS = {
-  settings: { level: 'normal', speed: 'normal', length: 'one', minFan: 0, labels: true, sound: true, voice: false, coach: false },
+  settings: { level: 'normal', speed: 'normal', length: 'one', minFan: 0, labels: true, sound: true, voice: false, coach: false, bro: false },
   story: { done: {} },
   stats: { hands: 0, wins: 0, best: 0 },
 };

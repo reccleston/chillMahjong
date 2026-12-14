@@ -2,6 +2,26 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.3.0, Xiōngdì
+
+**What changed**
+- New character Xiōngdì 兄弟 ("bro", red 兄 avatar). Play has a "Bring your bro" option; when on he replaces the
+  across seat at any level (`tableFor(level, bro)` in cast.js).
+- New bot style `bro` in bots.js: Normal's efficiency plus a pung habit. He avoids breaking pairs, calls pungs
+  and kongs even when they don't speed his hand up by a step (if he has no chows yet), and only chows when it
+  makes him ready.
+- He shouts lines in the table log when he calls, wins, or loses to you (`BRO_LINES`).
+- Words & Sayings: new entry 兄弟 "Bro" under Sayings.
+
+**Why**
+- The owner asked for another character like Lily or the Aunties, named Xiōngdì.
+
+**Tested**
+- `tools/sim.mjs 400 normal,bro,normal,normal`: wins 101/96/113/89, points about even for him, no problems;
+  mixed table (easy,bro,auntie,normal) and default runs also clean.
+- Browser: preview shows him across, a full hand plays through with his pung and chow lines in the log;
+  no console errors.
+
 ## 2026-12-14: v0.2.0, Words & Sayings
 
 **What changed**

@@ -3,6 +3,8 @@
 //   normal  plays efficiently: fewest tiles from ready, then the most useful tiles.
 //   auntie  plays efficiently, aims for valuable hands (flushes, dragon and wind pungs)
 //           and defends: when someone looks close to winning she throws safe tiles.
+//   bro     Xiōngdì: about Normal strength, but loves pungs. He keeps pairs, calls every pung
+//           and kong that doesn't hurt his hand, chases All pungs, and hardly ever chows.
 
 import { isHonor, isDragon, isWind, suitOf, rankOf, isTerminal } from './tiles.js';
 import { toCounts, shanten, usefulTiles } from './hand.js';
@@ -11,6 +13,7 @@ export const LEVELS = {
   easy: { label: 'Easy' },
   normal: { label: 'Normal' },
   auntie: { label: 'Auntie' },
+  bro: { label: 'Xiōngdì' },
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -96,6 +99,13 @@ export function rateForBot(game, seat, level) {
       opps.forEach((o, i) => { if (threats[i] >= 0.5) risk += threats[i] * danger(game, seat, o, t, seen); });
       score -= risk * fold;
     }
+    if (level === 'bro') {
+      // Pairs and triplets are the bro's whole plan; runs are what he throws.
+      const pairs = c.filter((x) => x >= 2).length;
+      if (c[t] >= 2) score -= pairs >= 3 ? 14 : 6;
+      if (c[t] === 1 && t < 27) score += 3;
+      if (isHonor(t) && isValueHonor(game, seat, t) && c[t] >= 2) score -= 10;
+    }
     out.push({ tile: t, shanten: s, useful: u.total, kinds: u.kinds, score });
   }
   out.sort((a, b) => b.score - a.score);
@@ -179,6 +189,16 @@ export function botClaim(game, seat, tile, o, level) {
   }
   const plan = level === 'auntie' ? flushPlan(pl.hand.concat([tile]), pl.melds) : null;
   const value = isHonor(tile) && isValueHonor(game, seat, tile);
+  if (level === 'bro') {
+    const noChows = pl.melds.every((m) => m.type !== 'chow');
+    if (o.kong && shantenAfterCall(pl.hand, pl.melds, [tile, tile, tile]) <= s0 + 1 && fanPathOK(game, seat, tile, 'kong')) return { type: 'kong' };
+    if (o.pung && shantenAfterCall(pl.hand, pl.melds, [tile, tile]) <= s0 + (noChows ? 1 : 0) && fanPathOK(game, seat, tile, 'pung')) return { type: 'pung' };
+    if (o.chows.length && s0 <= 1) {
+      // Only a chow that makes him ready.
+      for (const ch of o.chows) if (shantenAfterCall(pl.hand, pl.melds, ch) === 0 && fanPathOK(game, seat, tile, 'chow')) return { type: 'chow', tiles: ch };
+    }
+    return { type: 'pass' };
+  }
   if (o.kong) {
     const s1 = shantenAfterCall(pl.hand, pl.melds, [tile, tile, tile]);
     if (s1 <= s0 && fanPathOK(game, seat, tile, 'kong')) return { type: 'kong' };

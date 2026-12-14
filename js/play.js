@@ -6,7 +6,7 @@ import { botController, LEVELS } from './bots.js';
 import { adviseTurn, adviseClaim, stepsText } from './coach.js';
 import { toCounts, shanten, winningTiles } from './hand.js';
 import { settings, setSetting, recordHand, markChapter } from './store.js';
-import { CAST, TABLES, avatar } from './cast.js';
+import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
 import { topbar, seg, wireSegs, sleep } from './ui.js';
 import { clack, chime } from './sound.js';
 import { STORY_GAMES } from './storydata.js';
@@ -33,6 +33,8 @@ export function mountPlay(root, { params }) {
       <h2>Who's at the table?</h2>
       ${seg('level', [{ v: 'easy', label: 'Easy' }, { v: 'normal', label: 'Normal' }, { v: 'auntie', label: 'Auntie', sub: 'hard' }], s.level)}
       <div class="table-preview" id="tp"></div>
+      <label>Bring your bro, Xiōngdì 兄弟</label>
+      ${seg('bro', [{ v: true, label: 'Yes' }, { v: false, label: 'No' }], s.bro)}
       <label>Bot speed</label>
       ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], s.speed)}
       <label>Game length</label>
@@ -48,14 +50,16 @@ export function mountPlay(root, { params }) {
   const preview = () => {
     const lv = settings().level;
     const blurb = { easy: 'Relaxed players who make mistakes. Good for learning.', normal: 'Solid, efficient players.', auntie: 'The tea house regulars. They chase big hands and see your hand coming.' }[lv];
-    root.querySelector('#tp').innerHTML = TABLES[lv].map((id) => `<span class="tp-seat">${avatar(id)}<small>${CAST[id].name}</small></span>`).join('') + `<p>${blurb}</p>`;
+    const bro = settings().bro;
+    root.querySelector('#tp').innerHTML = tableFor(lv, bro).map((id) => `<span class="tp-seat">${avatar(id)}<small>${CAST[id].name}</small></span>`).join('')
+      + `<p>${blurb}${bro ? ' <b>Xiōngdì</b> sits across from you: loud, loves a pung, and goes for All pungs every time.' : ''}</p>`;
   };
   preview();
-  wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level') preview(); });
+  wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level' || k === 'bro') preview(); });
   root.querySelector('#start').onclick = () => {
     const st = settings();
     root.innerHTML = '';
-    cleanupRef.fn = startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: TABLES[st.level] });
+    cleanupRef.fn = startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: tableFor(st.level, st.bro) });
   };
   const cleanupRef = { fn: null };
   return () => cleanupRef.fn && cleanupRef.fn();
@@ -86,7 +90,13 @@ function startGame(root, cfg) {
       });
     },
   };
-  const controllers = [human, ...[1, 2, 3].map(() => botController(cfg.level, () => V.speed))];
+  const controllers = [human, ...cfg.cast.map((id) => botController(id === BRO ? 'bro' : cfg.level, () => V.speed))];
+  const broSeat = cfg.cast.indexOf(BRO) + 1; // 0 when he isn't playing
+  const broSay = (kind) => {
+    if (!broSeat) return;
+    const lines = BRO_LINES[kind];
+    V.ticker = `Xiōngdì: "${lines[Math.floor(Math.random() * lines.length)]}"`;
+  };
   const game = new Game({
     minFan: cfg.minFan, length: cfg.length, controllers, names,
     hooks: { handEnd: (res) => showHandEnd(res) },
@@ -105,8 +115,8 @@ function startGame(root, cfg) {
     if (V.dead) return;
     if (type === 'log') V.ticker = d.text;
     if (type === 'discard') { clack(); V.sel = null; }
-    if (type === 'claim') { banner(d.seat, d.type); clack(1.2); }
-    if (type === 'kong') banner(d.seat, 'kong');
+    if (type === 'claim') { banner(d.seat, d.type); clack(1.2); if (d.seat === broSeat) broSay(d.type); }
+    if (type === 'kong') { banner(d.seat, 'kong'); if (d.seat === broSeat) broSay('kong'); }
     if (type === 'flower') banner(d.seat, 'flower');
     if (type === 'claimsClosed' && V.claim) { V.claim = null; V.advice = null; }
     if (['log', 'discard', 'claim', 'kong', 'flower', 'draw', 'handStart', 'turn'].includes(type)) render();
@@ -352,7 +362,13 @@ function startGame(root, cfg) {
   async function showHandEnd(res) {
     V.turn = null; V.claim = null; V.advice = null;
     render();
-    if (!res.drawGame) { banner(res.winner, res.selfDraw ? 'zimo' : 'win'); await sleep(1300); }
+    if (!res.drawGame) {
+      banner(res.winner, res.selfDraw ? 'zimo' : 'win');
+      if (res.winner === broSeat) broSay(res.selfDraw ? 'zimo' : 'win');
+      else if (broSeat && res.winner === 0) broSay('lose');
+      render();
+      await sleep(1300);
+    }
     if (V.dead) return;
     return new Promise((resolve) => {
       let html;

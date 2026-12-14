@@ -12,6 +12,7 @@ export const CAST = {
   mei: { name: 'Auntie Mei', cn: '梅', color: '#b03a6a' },
   fong: { name: 'Auntie Fong', cn: '芳', color: '#b5651d' },
   lan: { name: 'Auntie Lan', cn: '蘭', color: '#2b5c9e' },
+  xiongdi: { name: 'Xiōngdì', cn: '兄', color: '#c0392b' },
 };
 
 /** Opponents for each difficulty, seated right, across, left. */
@@ -19,6 +20,24 @@ export const TABLES = {
   easy: ['lily', 'tao', 'kai'],
   normal: ['bao', 'wen', 'ho'],
   auntie: ['mei', 'fong', 'lan'],
+};
+
+/** Xiōngdì 兄弟, "bro": can join any table, in the seat across from you. */
+export const BRO = 'xiongdi';
+export function tableFor(level, bro) {
+  const t = TABLES[level].slice();
+  if (bro) t[1] = BRO;
+  return t;
+}
+
+/** Things Xiōngdì shouts when he calls. */
+export const BRO_LINES = {
+  pung: ['碰! Let\'s gooo!', '碰! Bro, that\'s mine.', '碰! Pungs only, bro.', '碰! Three of a kind, baby!'],
+  kong: ['槓! FOUR of them, bro!', '槓! Did you see that?!', '槓! Built different.'],
+  chow: ['上... fine, one chow. Don\'t tell anyone.'],
+  win: ['食糊! GG, bro!', '食糊! Too easy.', '食糊! Pungs never let me down.'],
+  zimo: ['自摸! Drew it MYSELF, bro!', '自摸! Called it.'],
+  lose: ['Bro... how?', 'Respect. Run it back.', 'Nice one, 兄弟.'],
 };
 
 export function avatar(id, cls = '') {

@@ -396,6 +396,14 @@ export const WORDS = [
     ],
   },
   {
+    id: 'xiongdi', cat: 'sayings', cn: '兄弟', en: 'Bro', also: ['Xiōngdì', 'Xiongdi', 'Brother'], py: 'xiōng dì', yue: 'hing dai', lit: '"older brother, younger brother"',
+    text: 'Brothers, and what friends call each other: "bro". You\'ll hear it across the table when someone takes your tile or wins. It\'s also the name of your friend Xiōngdì, who you can bring to any table. His one plan: pungs.',
+    frames: [
+      { cap: '兄弟 means "brothers"...', t: row('h', [E, E, E], 0, 0.3), l: [['l', 3.6, 0.5, '兄弟', 'big']] },
+      { cap: '...and Xiōngdì only wants pungs', ms: 2600, t: row('h', [E, E, E], 0, 0.3).concat(row('k', [m(9), m(9), m(9)], 0, 1.7, { hl: true })), l: [['l', 3.6, 1.9, '碰! Bro!', 'big']] },
+    ],
+  },
+  {
     id: 'xianggong', cat: 'sayings', cn: '相公', en: 'Dead hand', also: [], py: 'xiàng gōng', yue: 'seung gung', lit: '"the gentleman"',
     text: 'A hand with the wrong number of tiles (forgot to draw, or drew twice). It can never win. Teasing name: you\'re just "the gentleman" watching. The app keeps your count right, so this can\'t happen here.',
     cols: 9, rows: 2,
