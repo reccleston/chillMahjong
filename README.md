@@ -87,7 +87,7 @@ points per level.
 | `js/bots.js` | Easy, Normal, Hard, Auntie and Xiōngdì bots |
 | `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
 | `js/play.js` | The table screen |
-| `js/story.js`, `js/storydata.js` | Story mode runner and chapters |
+| `js/story.js`, `js/storydata.js` | Story mode runner and chapters (a puzzle with `autoNext: true` moves on by itself once solved) |
 | `js/rulespage.js`, `js/stage.js` | Rules page and the little animation engine |
 | `js/gallery.js` | Tiles & Sets |
 | `js/vocab.js`, `js/vocabpage.js` | Vocabulary data and animations, underlined definitions, speech; Words & Sayings page |
