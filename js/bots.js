@@ -1,6 +1,7 @@
-// Bots: easy, normal and auntie (hard).
+// Bots: easy, normal, hard and auntie (hardest).
 //   easy    plays loosely: some random discards, calls tiles on a whim.
-//   normal  plays efficiently: fewest tiles from ready, then the most useful tiles.
+//   normal  plays efficiently: fewest tiles from ready, usually (not always) keeping the most useful tiles.
+//   hard    plays efficiently and defends: throws safe tiles when someone looks close to winning.
 //   auntie  plays efficiently, aims for valuable hands (flushes, dragon and wind pungs)
 //           and defends: when someone looks close to winning she throws safe tiles.
 //   bro     Xiōngdì: about Normal strength, but loves pungs. He keeps pairs, calls every pung
@@ -12,6 +13,7 @@ import { toCounts, shanten, usefulTiles } from './hand.js';
 export const LEVELS = {
   easy: { label: 'Easy' },
   normal: { label: 'Normal' },
+  hard: { label: 'Hard' },
   auntie: { label: 'Auntie' },
   bro: { label: 'Xiōngdì' },
 };
@@ -85,8 +87,8 @@ export function rateForBot(game, seat, level) {
     const u = usefulTiles(c, exposed, seen, s);
     c[t]++;
     let score = -s * 100 + u.total;
-    if (level === 'auntie') {
-      if (isHonor(t) && isValueHonor(game, seat, t) && c[t] >= 2) score -= 12; // keep value pairs
+    if (level === 'hard' || level === 'auntie') {
+      if (level === 'auntie' && isHonor(t) && isValueHonor(game, seat, t) && c[t] >= 2) score -= 12; // keep value pairs
       if (isHonor(t) && !isValueHonor(game, seat, t) && c[t] === 1) score += 2;
       if (plan && plan.off <= 3) {
         if (t < 27 && suitOf(t) !== plan.suit) score += 8;
@@ -94,9 +96,11 @@ export function rateForBot(game, seat, level) {
       }
       // Defense: only against a player who looks close, and harder when her own hand is slow.
       const own = s;
-      const fold = own >= 3 ? 90 : own === 2 ? 45 : own === 1 ? 14 : 4;
+      // Auntie notices danger sooner than Hard does.
+      const fold = (own >= 3 ? 90 : own === 2 ? 45 : own === 1 ? 14 : 4) ;
+      const watch = level === 'auntie' ? 0.4 : 0.5;
       let risk = 0;
-      opps.forEach((o, i) => { if (threats[i] >= 0.5) risk += threats[i] * danger(game, seat, o, t, seen); });
+      opps.forEach((o, i) => { if (threats[i] >= watch) risk += threats[i] * danger(game, seat, o, t, seen); });
       score -= risk * fold;
     }
     if (level === 'bro') {
@@ -129,6 +133,11 @@ export function botTurn(game, seat, opts, level) {
     return { type: 'discard', tile: pick(r.filter((x) => x.shanten === minS), rnd).tile };
   }
   const r = rateForBot(game, seat, level);
+  if (level === 'normal' && rnd() < 0.35) {
+    // Normal sometimes settles for any discard that keeps it as close to ready, not the one with the most chances.
+    const minS = Math.min(...r.map((x) => x.shanten));
+    return { type: 'discard', tile: pick(r.filter((x) => x.shanten === minS), rnd).tile };
+  }
   // A little variety among equally good discards.
   const top = r.filter((x) => x.score >= r[0].score - 0.5);
   return { type: 'discard', tile: pick(top, rnd).tile };

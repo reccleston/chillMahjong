@@ -2,6 +2,32 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.4.0, four difficulty levels
+
+**What changed**
+- Levels are now Easy, Normal, Hard, Auntie (was Easy, Normal, Auntie "hard"). New Hard table: Master Chan 陳,
+  Miss Yip 葉, Old Ng 吳.
+- Hard: the old Normal's efficient play plus Auntie's defense (plays safe tiles against anyone who looks close).
+- Normal: a step looser. 35% of the time it takes any discard that keeps it as close to ready, instead of the
+  one that leaves the most useful tiles.
+- Auntie: also keeps valuable honor pairs and chases flushes (unchanged), and now starts defending at a lower
+  threat level (0.4) than Hard (0.5).
+- `tools/sim.mjs` takes `SEED=n` so runs can use different deals.
+
+**Why**
+- The owner asked for a Hard level between Normal and Auntie, in that order.
+
+**Findings while tuning**
+- Points are a noisy measure: two identical Normal bots ended 1,200 points apart over 3,000 hands. Wins minus
+  deal-ins and big multi-seed runs were used instead.
+- Defense alone didn't make a bot stronger than the old Normal (Hard first came out level with it), and keeping
+  value pairs cost Hard wins without Auntie's flush plan, so that habit stays Auntie-only.
+
+**Tested**
+- 2,000 hands (4 seeds × 500), easy,normal,hard,auntie at one table: points −6472 / +720 / +1834 / +3918;
+  wins 131 / 557 / 670 / 640; dealt in 516 / 356 / 314 / 333. No problems in any run.
+- Browser: level picker fits at 375×812; Hard shows its own table; a full hand at Hard plays through.
+
 ## 2026-12-14: v0.3.0, Xiōngdì
 
 **What changed**

@@ -31,7 +31,7 @@ export function mountPlay(root, { params }) {
   <div class="page narrow">
     <section class="panel">
       <h2>Who's at the table?</h2>
-      ${seg('level', [{ v: 'easy', label: 'Easy' }, { v: 'normal', label: 'Normal' }, { v: 'auntie', label: 'Auntie', sub: 'hard' }], s.level)}
+      ${seg('level', [{ v: 'easy', label: 'Easy' }, { v: 'normal', label: 'Normal' }, { v: 'hard', label: 'Hard' }, { v: 'auntie', label: 'Auntie', sub: 'hardest' }], s.level)}
       <div class="table-preview" id="tp"></div>
       <label>Bring your bro, Xiōngdì 兄弟</label>
       ${seg('bro', [{ v: true, label: 'Yes' }, { v: false, label: 'No' }], s.bro)}
@@ -49,7 +49,7 @@ export function mountPlay(root, { params }) {
   </div>`;
   const preview = () => {
     const lv = settings().level;
-    const blurb = { easy: 'Relaxed players who make mistakes. Good for learning.', normal: 'Solid, efficient players.', auntie: 'The tea house regulars. They chase big hands and see your hand coming.' }[lv];
+    const blurb = { easy: 'Relaxed players who make mistakes. Good for learning.', normal: 'Solid, efficient players.', hard: 'Sharp, fast players. They stop feeding you tiles when you look close to winning.', auntie: 'The tea house regulars. They chase big flush hands and spot your hand coming early.' }[lv];
     const bro = settings().bro;
     root.querySelector('#tp').innerHTML = tableFor(lv, bro).map((id) => `<span class="tp-seat">${avatar(id)}<small>${CAST[id].name}</small></span>`).join('')
       + `<p>${blurb}${bro ? ' <b>Xiōngdì</b> sits across from you: loud, loves a pung, and goes for All pungs every time.' : ''}</p>`;

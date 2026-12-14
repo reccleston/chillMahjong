@@ -11,8 +11,9 @@ or an iPhone (add it to the Home Screen and it works offline). Plain ES modules,
   (tap the tiles, pick a discard, call or pass), with an explanation for every answer. Chapter 8 is a real
   hand with Grandma's tip every turn; chapter 9 is a hand against the aunties.
 - **Play**: you against three bots.
-  - Difficulty: **Easy** (relaxed, makes mistakes), **Normal** (efficient), **Auntie** (efficient, chases
-    valuable hands, and plays safe tiles when someone looks close to winning).
+  - Difficulty, from easiest: **Easy** (relaxed, makes mistakes), **Normal** (efficient), **Hard** (efficient, and
+    plays safe tiles when someone looks close to winning), **Auntie** (all of Hard, plus keeps valuable
+    honor pairs, chases flush hands, and starts playing safe sooner).
   - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).
   - Length: one hand, East round, or a full game. Minimum fan to win: 0, 1 or 3.
   - **Hint** at any time: the coach suggests a discard or a call and says why (lonely tiles, edge shapes,
@@ -65,7 +66,7 @@ Then open http://localhost:5180. The server also prints an address for a phone o
 node tools/sim.mjs [hands] [levels] [minFan]
 ```
 
-Plays bot-only hands headlessly (default 300 hands, `easy,normal,auntie,normal`), checks that all 144 tiles
+Plays bot-only hands headlessly (default 300 hands, `easy,normal,auntie,normal`; `SEED=n` varies the deals), checks that all 144 tiles
 are accounted for after every move and that no win is below the minimum fan, and prints wins, deal-ins and
 points per level.
 
@@ -77,7 +78,7 @@ points per level.
 | `js/hand.js` | Shanten (steps from ready), winning shapes, waits, useful tiles, discard ratings |
 | `js/scoring.js` | Fan scoring and the fan table |
 | `js/game.js` | The engine: wall, deal, turns, claims, kongs, flowers, payment, rounds |
-| `js/bots.js` | Easy, Normal and Auntie bots |
+| `js/bots.js` | Easy, Normal, Hard, Auntie and Xiōngdì bots |
 | `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
 | `js/play.js` | The table screen |
 | `js/story.js`, `js/storydata.js` | Story mode runner and chapters |

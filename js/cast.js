@@ -9,6 +9,9 @@ export const CAST = {
   bao: { name: 'Uncle Bao', cn: '寶', color: '#1d6e8a' },
   wen: { name: 'Grandpa Wen', cn: '文', color: '#5a7a2a' },
   ho: { name: 'Mr. Ho', cn: '何', color: '#6b4a8a' },
+  chan: { name: 'Master Chan', cn: '陳', color: '#4a6b3a' },
+  yip: { name: 'Miss Yip', cn: '葉', color: '#8a3b5a' },
+  ng: { name: 'Old Ng', cn: '吳', color: '#5b5f6e' },
   mei: { name: 'Auntie Mei', cn: '梅', color: '#b03a6a' },
   fong: { name: 'Auntie Fong', cn: '芳', color: '#b5651d' },
   lan: { name: 'Auntie Lan', cn: '蘭', color: '#2b5c9e' },
@@ -19,6 +22,7 @@ export const CAST = {
 export const TABLES = {
   easy: ['lily', 'tao', 'kai'],
   normal: ['bao', 'wen', 'ho'],
+  hard: ['chan', 'yip', 'ng'],
   auntie: ['mei', 'fong', 'lan'],
 };
 

@@ -10,7 +10,7 @@ import { mountWords } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { topbar, seg, wireSegs, wireTooltips } from './ui.js';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.4.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -56,7 +56,7 @@ function mountMenu(root) {
     </div>
     <nav class="menu-cards">
       <a class="card big" href="#story"><span class="ic">茶</span><b>Learn with Grandma</b><small>Story mode: start here if you're new</small></a>
-      <a class="card big" href="#play"><span class="ic">胡</span><b>Play</b><small>Against bots: Easy, Normal or Auntie</small></a>
+      <a class="card big" href="#play"><span class="ic">胡</span><b>Play</b><small>Against bots: Easy, Normal, Hard or Auntie</small></a>
       <a class="card" href="#rules"><span class="ic">規</span><b>Rules</b><small>How it all works, with animations</small></a>
       <a class="card" href="#tiles"><span class="ic">牌</span><b>Tiles &amp; Sets</b><small>Every tile, and the sets they make</small></a>
       <a class="card" href="#words"><span class="ic">詞</span><b>Words &amp; Sayings</b><small>碰, 吃, 槓, 胡 and more, animated</small></a>
@@ -74,7 +74,7 @@ function mountSettings(root) {
     <section class="panel">
       <h2>Bots</h2>
       <label>Difficulty</label>
-      ${seg('level', [{ v: 'easy', label: 'Easy' }, { v: 'normal', label: 'Normal' }, { v: 'auntie', label: 'Auntie', sub: 'hard' }], s.level)}
+      ${seg('level', [{ v: 'easy', label: 'Easy' }, { v: 'normal', label: 'Normal' }, { v: 'hard', label: 'Hard' }, { v: 'auntie', label: 'Auntie', sub: 'hardest' }], s.level)}
       <label>Bot speed</label>
       ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], s.speed)}
     </section>

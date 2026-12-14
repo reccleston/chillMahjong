@@ -8,6 +8,7 @@ import { toCounts } from '../js/hand.js';
 const N = +(process.argv[2] || 300);
 const levels = (process.argv[3] || 'easy,normal,auntie,normal').split(',');
 const minFan = +(process.argv[4] || 0);
+const SEED = +(process.env.SEED || 1000); // SEED=… to replay or vary runs
 
 // Seeded random, so a failure can be replayed.
 function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -21,7 +22,7 @@ for (let h = 0; h < N; h++) {
   // Rotate seats so no level always sits in the same place.
   const rot = h % 4;
   const seatLevels = [0, 1, 2, 3].map((s) => levels[(s + rot) % 4]);
-  const g = new Game({ minFan, length: 'one', rnd: mulberry32(1000 + h), controllers: seatLevels.map((l) => botController(l, 'instant')) });
+  const g = new Game({ minFan, length: 'one', rnd: mulberry32(SEED + h), controllers: seatLevels.map((l) => botController(l, 'instant')) });
   g.on((type, d, game) => {
     if (type === 'discard' || type === 'claim') {
       // Tile conservation: 144 tiles at all times.
