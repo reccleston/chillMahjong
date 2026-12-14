@@ -2,6 +2,14 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: published
+
+- Public repo github.com/reccleston/chillMahjong, GitHub Pages from `main` at
+  https://reccleston.github.io/chillMahjong/. All paths are relative, so the `/chillMahjong/` subfolder works.
+- Checked: the page loads live and every file in the offline cache list returns 200. The service worker
+  couldn't register inside the app's preview browser ("unknown error when fetching the script") although the
+  file serves fine; still to confirm in Safari on the iPhone.
+
 ## 2026-12-14: v0.4.1, quiet learning pages, pronunciation labels
 
 **What changed**

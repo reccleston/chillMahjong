@@ -3,6 +3,9 @@
 A quiet game of Hong Kong style Chinese mahjong, set in a night tea house. It runs in the browser on a computer
 or an iPhone (add it to the Home Screen and it works offline). Plain ES modules, no build step, no dependencies.
 
+**Play it:** https://reccleston.github.io/chillMahjong/ (GitHub Pages, published from `main`). On iPhone, open it
+in Safari, then Share → Add to Home Screen.
+
 ## What's in it
 
 - **Learn with Grandma** (story mode): nine short chapters at the Jade Kettle tea house. Grandma, Cousin Lily,
