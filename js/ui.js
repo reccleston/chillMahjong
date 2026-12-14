@@ -29,9 +29,16 @@ export function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-/** A floating tooltip that follows hover on a computer and taps on a phone. */
-export function wireTooltips(root, selector, contentFor) {
+/** Selectors that have a tooltip, so one tooltip's click handler doesn't hide another's. */
+const TIP_SELECTORS = new Set();
+
+/**
+ * A floating tooltip that follows hover on a computer and taps on a phone.
+ * opts.onOpenClick(el): called when an element whose tip is already showing is clicked again.
+ */
+export function wireTooltips(root, selector, contentFor, opts = {}) {
   const tip = document.getElementById('tip');
+  TIP_SELECTORS.add(selector);
   let current = null;
   const show = (el) => {
     current = el;
@@ -45,18 +52,38 @@ export function wireTooltips(root, selector, contentFor) {
     if (y < 8) y = r.bottom + 10;
     tip.style.left = `${x}px`;
     tip.style.top = `${y}px`;
-    root.querySelectorAll('.tip-on').forEach((x) => x.classList.remove('tip-on'));
+    document.querySelectorAll('.tip-on').forEach((x) => x.classList.remove('tip-on'));
     el.classList.add('tip-on');
   };
-  const hide = () => { tip.hidden = true; current = null; root.querySelectorAll('.tip-on').forEach((x) => x.classList.remove('tip-on')); };
+  const hide = () => {
+    if (!current) return;
+    tip.hidden = true; current = null;
+    document.querySelectorAll('.tip-on').forEach((x) => x.classList.remove('tip-on'));
+  };
   const over = (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest(selector); if (el && root.contains(el)) show(el); };
-  const out = (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest(selector); if (el && !el.contains(e.relatedTarget)) hide(); };
-  const click = (e) => { const el = e.target.closest(selector); if (el && root.contains(el)) { if (current === el) hide(); else show(el); } else hide(); };
+  const out = (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest(selector); if (el && !el.contains(e.relatedTarget) && current === el) hide(); };
+  const click = (e) => {
+    const el = e.target.closest(selector);
+    if (el && root.contains(el)) {
+      if (current === el && opts.onOpenClick) { hide(); opts.onOpenClick(el); }
+      else if (current === el) hide();
+      else show(el);
+      return;
+    }
+    if (![...TIP_SELECTORS].some((sel) => e.target.closest(sel))) hide();
+  };
   root.addEventListener('pointerover', over);
   root.addEventListener('pointerout', out);
   document.addEventListener('click', click);
-  window.addEventListener('scroll', hide, { passive: true });
-  return () => { hide(); document.removeEventListener('click', click); window.removeEventListener('scroll', hide); };
+  window.addEventListener('scroll', hide, { passive: true, capture: true });
+  return () => {
+    hide();
+    TIP_SELECTORS.delete(selector);
+    root.removeEventListener('pointerover', over);
+    root.removeEventListener('pointerout', out);
+    document.removeEventListener('click', click);
+    window.removeEventListener('scroll', hide, { capture: true });
+  };
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

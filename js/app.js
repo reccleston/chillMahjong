@@ -6,9 +6,11 @@ import { mountPlay } from './play.js';
 import { mountRules } from './rulespage.js';
 import { mountTiles } from './gallery.js';
 import { mountStory } from './story.js';
-import { topbar, seg, wireSegs } from './ui.js';
+import { mountWords } from './vocabpage.js';
+import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
+import { topbar, seg, wireSegs, wireTooltips } from './ui.js';
 
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -19,6 +21,7 @@ const VIEWS = {
   story: mountStory,
   rules: mountRules,
   tiles: mountTiles,
+  words: mountWords,
   settings: mountSettings,
 };
 
@@ -56,6 +59,7 @@ function mountMenu(root) {
       <a class="card big" href="#play"><span class="ic">胡</span><b>Play</b><small>Against bots: Easy, Normal or Auntie</small></a>
       <a class="card" href="#rules"><span class="ic">規</span><b>Rules</b><small>How it all works, with animations</small></a>
       <a class="card" href="#tiles"><span class="ic">牌</span><b>Tiles &amp; Sets</b><small>Every tile, and the sets they make</small></a>
+      <a class="card" href="#words"><span class="ic">詞</span><b>Words &amp; Sayings</b><small>碰, 吃, 槓, 胡 and more, animated</small></a>
       <a class="card" href="#settings"><span class="ic">設</span><b>Settings</b><small>Labels, sound, rules options</small></a>
     </nav>
     ${st.hands ? `<p class="stats">Hands played ${st.hands} · won ${st.wins} · best ${st.best} fan</p>` : ''}
@@ -90,6 +94,9 @@ function mountSettings(root) {
       ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.coach)}
       <label>Sound</label>
       ${seg('sound', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.sound)}
+      <label>Say calls aloud (碰! 上! 食糊!) in Cantonese</label>
+      ${seg('voice', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.voice)}
+      <p class="hint">Uses your device's Chinese voice, if it has one. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
     </section>
     <section class="panel">
       <h2>Story</h2>
@@ -102,6 +109,16 @@ function mountSettings(root) {
 
 installSprite();
 applySettings();
+
+// Vocabulary words get a dotted underline wherever they appear; hover or tap for the meaning,
+// click again to open Words & Sayings.
+let glossQueued = false;
+new MutationObserver(() => {
+  if (glossQueued) return;
+  glossQueued = true;
+  requestAnimationFrame(() => { glossQueued = false; document.querySelectorAll(GLOSS_AREAS).forEach(glossify); });
+}).observe(app, { childList: true, subtree: true });
+wireTooltips(document.body, '.term', (el) => termTip(el.dataset.term), { onOpenClick: (el) => { location.hash = `#words?w=${el.dataset.term}`; } });
 window.addEventListener('hashchange', route);
 route();
 

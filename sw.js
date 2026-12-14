@@ -1,11 +1,11 @@
 // Offline cache for chillMahjong. Bump VERSION with APP_VERSION in js/app.js.
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const CACHE = `chillmahjong-${VERSION}`;
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/sound.js', 'js/tiles.js', 'js/hand.js', 'js/scoring.js',
   'js/game.js', 'js/bots.js', 'js/coach.js', 'js/cast.js', 'js/play.js', 'js/stage.js', 'js/rulespage.js',
-  'js/gallery.js', 'js/story.js', 'js/storydata.js',
+  'js/gallery.js', 'js/story.js', 'js/storydata.js', 'js/vocab.js', 'js/vocabpage.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

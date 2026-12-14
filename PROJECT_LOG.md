@@ -2,6 +2,37 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.2.0, Words & Sayings
+
+**What changed**
+- New Words & Sayings page: 39 terms (calls, hands, table words, famous wins, tile nicknames, sayings) with
+  Chinese, pinyin, Cantonese, literal meaning, an explanation and a looping animation each (built on the same
+  stage engine as the Rules). 🔊 buttons use the browser's speech voices (zh-HK / zh-CN) when available.
+- Vocabulary words are underlined automatically in Rules, Tiles & Sets, story bubbles, coach tips and result
+  notes; hover/tap shows the definition, a second click opens the word's card. Common words (draw, discard,
+  wall, set, pair, ready) are left plain so text doesn't fill with underlines.
+- In the game: win callouts 胡 Hu! / 自摸 Zimo! before the results, Chinese names for every fan item
+  (results and Rules table), 聽牌 on the ready status, 莊 on the dealer, 流局 for a draw game, 出銃
+  ("firing the gun") when you discard someone's winning tile, call words in the table log.
+- Settings: "Say calls aloud" (off by default) speaks 碰, 上, 槓, 食糊, 自摸 in Cantonese.
+- Story: Grandma explains 麻雀 ("sparrow", the Cantonese name for the game); Lily teaches what to say aloud
+  when calling. "Pung" is noted as also spelled "Pong" everywhere it's introduced.
+
+**Why**
+- The owner asked for the classic words and sayings, used where they belong, plus a vocabulary bank with
+  animated examples.
+
+**Notes**
+- Romanization: Mandarin pinyin with tones; Cantonese written the common Hong Kong way without tone numbers.
+- Chow's Cantonese call is 上 "seung"; the win call is 食糊 "sik wu".
+
+**Tested**
+- Script check: every word's frames are well formed and each stage auto-sizes to fit its tiles; every fan
+  item has a Chinese name. `tools/sim.mjs` still clean.
+- Browser at desktop and 375×812: Words page (cards, animations, filter chips, deep link lands on the card),
+  underlined terms on Rules (49 found) with hover tooltip, a full game showing 花, 碰 and 胡 callouts and the
+  Chinese fan names on the results screen. No console errors. Speech output not checked (no audio here).
+
 ## 2026-12-14: v0.1.0, first version
 
 **Decisions**

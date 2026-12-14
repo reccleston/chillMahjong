@@ -3,6 +3,7 @@
 import { makeStage } from './stage.js';
 import { FAN_TABLE, POINTS } from './scoring.js';
 import { topbar } from './ui.js';
+import { fanCN } from './vocab.js';
 
 const m = (n) => n - 1, p = (n) => 8 + n, s = (n) => 17 + n;
 const E = 27, S = 28, W = 29, N = 30, R = 31, G = 32, Wh = 33;
@@ -64,8 +65,8 @@ const RULES = [
     ],
   },
   {
-    id: 'pung', title: 'Pung 碰: three of a kind', cn: '碰',
-    text: '<p>A <b>pung</b> is three identical tiles. Any tile can make one.</p><p>If you hold a pair, you can claim the third from <b>any player</b>. A pung call beats a chow call. Calling jumps the turn to you, skipping anyone in between.</p>',
+    id: 'pung', title: 'Pung 碰 (Pong): three of a kind', cn: '碰',
+    text: '<p>A <b>pung</b> (also spelled <b>pong</b>) is three identical tiles. Any tile can make one.</p><p>If you hold a pair, you can claim the third from <b>any player</b>. A pung call beats a chow call. Calling jumps the turn to you, skipping anyone in between.</p>',
     cols: 8, rows: 3,
     frames: [
       { cap: 'You hold two Red Dragons', t: row('h', [R, R, p(3), s(6), m(1)], 1.5, 2, (i) => (i < 2 ? { hl: 'gold' } : {})), l: [['across', 3, 0.1, 'Across']] },
@@ -164,7 +165,7 @@ const RULES = [
 export function mountRules(root) {
   root.innerHTML = `${topbar('Rules')}
   <div class="page rules">
-    <p class="intro">These are <b>Hong Kong style</b> rules, the most common kind of Chinese mahjong. Four players, 144 tiles. Build a hand of four sets and a pair before anyone else does.</p>
+    <p class="intro">New words? Every underlined word explains itself when you hover or tap it, and <a href="#words">Words &amp; Sayings</a> has them all with animations. These are <b>Hong Kong style</b> rules, the most common kind of Chinese mahjong. Four players, 144 tiles. Build a hand of four sets and a pair before anyone else does.</p>
     <nav class="toc">${RULES.map((r) => `<a href="#rules" data-jump="${r.id}">${r.title.replace(/ [^\x00-\x7F].*$/, '')}</a>`).join('')}<a href="#rules" data-jump="fan">Scoring (fan)</a></nav>
     ${RULES.map((r, i) => `<section class="rule" id="r-${r.id}">
       <div class="rule-text"><h2><span class="cn">${r.cn}</span>${i + 1}. ${r.title}</h2>${r.text}</div>
@@ -173,7 +174,7 @@ export function mountRules(root) {
     <section class="rule" id="r-fan"><div class="rule-text wide">
       <h2><span class="cn">番</span>${RULES.length + 1}. Scoring: fan</h2>
       <p>When you win, add up the <b>fan</b> (番) for your hand. Fan turn into points: each one roughly doubles the payout, up to a limit of 13. Some tables only allow a win with a minimum number of fan (often 3); here you choose in Settings, and 0 means any complete hand wins.</p>
-      <table class="fan-table big">${FAN_TABLE.map(([n, f, d]) => `<tr><td><b>${n}</b><small>${d}</small></td><td>${f}</td></tr>`).join('')}</table>
+      <table class="fan-table big">${FAN_TABLE.map(([n, f, d]) => `<tr><td>${fanCN(n) ? `<span class="cn fan-cn">${fanCN(n)}</span>` : ''}<b>${n}</b><small>${d}</small></td><td>${f}</td></tr>`).join('')}</table>
       <p class="small">Points by fan: ${POINTS.map((pt, f) => `${f}→${pt}`).join(' · ')}. Self-drawn: each player pays the points. On a discard: the discarder pays double.</p>
     </div></section>
   </div>`;

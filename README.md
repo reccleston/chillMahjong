@@ -23,6 +23,15 @@ or an iPhone (add it to the Home Screen and it works offline). Plain ES modules,
 - **Tiles & Sets**: every tile by type; hover (computer) or tap (phone) for its name, Chinese name, pinyin,
   how many are in a set and how it's used. A Sets tab shows each set, some "not a set" examples and a whole
   winning hand.
+- **Words & Sayings**: 39 classic terms in six groups (calls you say aloud, hands and shapes, at the table,
+  scoring and famous wins, tile nicknames, sayings). Each has the Chinese, Mandarin pinyin, Cantonese, the
+  literal meaning, when you'd use it, an animated example, and 🔊 buttons that use the device's Cantonese or
+  Mandarin voice. Search and filter by group; `#words?w=<id>` opens one word.
+- **The words in the game**: vocabulary words are underlined on the Rules, Tiles & Sets, story and coach
+  text. Hover or tap for the meaning; click or tap again to open it in Words & Sayings. Calls show as
+  碰 Pung!, 吃 Chow!, 槓 Kong!, 胡 Hu! and 自摸 Zimo!; the ready status says 聽牌; the fan list on the
+  results screen and in the Rules shows each item's Chinese name. Optional: calls spoken aloud in Cantonese
+  (Settings).
 - **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
 
 ## Rules used
@@ -71,6 +80,7 @@ points per level.
 | `js/story.js`, `js/storydata.js` | Story mode runner and chapters |
 | `js/rulespage.js`, `js/stage.js` | Rules page and the little animation engine |
 | `js/gallery.js` | Tiles & Sets |
+| `js/vocab.js`, `js/vocabpage.js` | Vocabulary data and animations, underlined definitions, speech; Words & Sayings page |
 | `js/app.js`, `js/ui.js`, `js/store.js`, `js/sound.js`, `js/cast.js` | Shell, helpers, saved settings, sounds, characters |
 | `sw.js`, `manifest.webmanifest` | Offline support and Home Screen install |
 | `tools/sim.mjs` | Headless bot-vs-bot test |

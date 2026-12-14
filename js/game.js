@@ -197,7 +197,7 @@ export class Game {
       for (const t of tiles) cl.hand.splice(cl.hand.indexOf(t), 1);
       const meld = { type: claim.type, tiles: sortTiles(tiles.concat([tile])), concealed: false, from, claimed: tile };
       cl.melds.push(meld);
-      this.say(claim.seat, `${this.names[claim.seat]} called ${claim.type} on ${shortName(tile)}.`);
+      this.say(claim.seat, `${this.names[claim.seat]}: "${{ pung: '碰 Pung', chow: '吃 Chow', kong: '槓 Kong' }[claim.type]}!" on ${shortName(tile)}.`);
       this.emit('claim', { seat: claim.seat, from, type: claim.type, tile, meld });
       seat = claim.seat;
       this.drawn = null;
@@ -348,7 +348,7 @@ export class Game {
     const hand = info.selfDraw ? pl.hand.slice() : pl.hand.concat([info.tile]);
     const whose = this.names[info.from] === 'You' ? 'your' : `${this.names[info.from]}'s`;
     const how = info.selfDraw ? 'self-drawn' : `on ${whose} ${info.robbed ? 'kong tile' : 'discard'}`;
-    this.say(seat, `${this.names[seat]} won ${how} with ${score.fan} fan!`);
+    this.say(seat, `${this.names[seat]}: "${info.selfDraw ? '自摸 Zimo' : '胡 Hu'}!" Won ${how} with ${score.fan} fan.`);
     const res = {
       winner: seat, from: info.selfDraw ? null : info.from, selfDraw: !!info.selfDraw,
       tile: info.selfDraw ? this.drawn?.tile : info.tile,
@@ -360,7 +360,7 @@ export class Game {
   }
 
   finishDrawGame() {
-    this.say(-1, 'The wall is empty: a draw game. The dealer stays.');
+    this.say(-1, '流局: the wall is empty, a draw game. The dealer stays.');
     const res = { drawGame: true, delta: [0, 0, 0, 0], scores: this.scores.slice() };
     this.lastResult = res;
     return res;

@@ -10,9 +10,13 @@ import { CAST, TABLES, avatar } from './cast.js';
 import { topbar, seg, wireSegs, sleep } from './ui.js';
 import { clack, chime } from './sound.js';
 import { STORY_GAMES } from './storydata.js';
+import { fanCN, speak } from './vocab.js';
 
 const POS = ['me', 'right', 'top', 'left'];
-const CALL_CN = { pung: '碰', chow: '吃', kong: '槓', win: '胡', flower: '花' };
+const CALL_CN = { pung: '碰', chow: '吃', kong: '槓', win: '胡', zimo: '自摸', flower: '花' };
+const CALL_EN = { pung: 'Pung!', chow: 'Chow!', kong: 'Kong!', win: 'Hu! Win', zimo: 'Zimo! Self-drawn', flower: 'Flower' };
+// What players say aloud (Cantonese): 食糊 "sik wu" for a win.
+const CALL_SAY = { pung: '碰', chow: '上', kong: '槓', win: '食糊', zimo: '自摸' };
 
 export function mountPlay(root, { params }) {
   if (params.story && STORY_GAMES[params.story]) {
@@ -111,8 +115,9 @@ function startGame(root, cfg) {
   function banner(seat, type) {
     const el = document.createElement('div');
     el.className = `banner b-${POS[seat]} t-${type}`;
-    el.innerHTML = `${CALL_CN[type] || ''}<small>${type === 'flower' ? 'Flower' : type[0].toUpperCase() + type.slice(1)}</small>`;
+    el.innerHTML = `${CALL_CN[type] || ''}<small>${CALL_EN[type] || type}</small>`;
     fxEl.appendChild(el);
+    if (settings().voice && CALL_SAY[type]) speak(CALL_SAY[type], 'yue');
     setTimeout(() => el.remove(), 1400);
   }
 
@@ -134,7 +139,7 @@ function startGame(root, cfg) {
     const p = game.p[s];
     const w = game.seatWind(s);
     return `<div class="opp opp-${POS[s]} ${game.turn === s ? 'active' : ''}">
-      <div class="who">${avatar(cast[s])}<div class="nm"><b>${names[s]}</b><small><span class="wind">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? ' · dealer' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
+      <div class="who">${avatar(cast[s])}<div class="nm"><b>${names[s]}</b><small><span class="wind">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
       <div class="opp-tiles"><span class="count">${tileHTML(-1)}<b>×${p.hand.length}</b></span>${p.melds.map((m) => meldHTML(m)).join('')}${flowersHTML(p.flowers)}</div>
     </div>`;
   }
@@ -215,7 +220,7 @@ function startGame(root, cfg) {
     let txt = '';
     if (n === 0) {
       const waits = winningTiles(toCounts(p.hand), p.melds.length);
-      txt = `Ready! Waiting on ${waits.map(shortName).join(', ')}`;
+      txt = `聽牌 Ready! Waiting on ${waits.map(shortName).join(', ')}`;
     } else if (n != null) txt = `You're ${stepsText(n)}`;
     return txt;
   }
@@ -238,7 +243,7 @@ function startGame(root, cfg) {
       </div>
       <div class="me ${game.turn === 0 ? 'active' : ''}">
         <div class="me-row">
-          <div class="who">${avatar('you')}<div class="nm"><b>You</b><small><span class="wind">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
+          <div class="who">${avatar('you')}<div class="nm"><b>You</b><small><span class="wind">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
           <div class="my-melds">${me.melds.map((m) => meldHTML(m, false)).join('')}${flowersHTML(me.flowers)}</div>
           <div class="status">${statusHTML()}</div>
         </div>
@@ -306,6 +311,7 @@ function startGame(root, cfg) {
       <div class="row">
         <button class="btn primary" data-m="resume">Resume</button>
         <a class="btn ghost" href="#rules" target="_blank" rel="noopener">Rules ↗</a>
+        <a class="btn ghost" href="#words" target="_blank" rel="noopener">Words ↗</a>
         <button class="btn ghost" data-m="quit">Leave table</button>
       </div></div></div>`;
     wireSegs(overlay, (k, v) => {
@@ -343,27 +349,30 @@ function startGame(root, cfg) {
     return `<div class="score-list">${order.map((s) => `<div class="sl-row ${s === 0 ? 'you' : ''}">${avatar(cast[s])}<span>${names[s]}</span><b>${res.scores[s]}</b>${res.delta[s] ? `<em class="${res.delta[s] > 0 ? 'up' : 'down'}">${res.delta[s] > 0 ? '+' : ''}${res.delta[s]}</em>` : '<em></em>'}</div>`).join('')}</div>`;
   }
 
-  function showHandEnd(res) {
+  async function showHandEnd(res) {
+    V.turn = null; V.claim = null; V.advice = null;
+    render();
+    if (!res.drawGame) { banner(res.winner, res.selfDraw ? 'zimo' : 'win'); await sleep(1300); }
+    if (V.dead) return;
     return new Promise((resolve) => {
-      V.turn = null; V.claim = null; V.advice = null;
-      render();
       let html;
       const sg = cfg.storyGame;
       if (res.drawGame) {
-        html = `<h2>Draw game</h2><p>The wall ran out before anyone won. No points change, and the dealer stays.</p>`;
+        html = `<h2>流局 Draw game</h2><p>The wall ran out before anyone won. No points change, and the dealer stays.</p>`;
         recordHand(false, 0);
       } else {
         const me = res.winner === 0;
         recordHand(me, res.score.fan);
         if (me) chime([523, 659, 784, 1047]);
         const how = res.selfDraw ? 'self-drawn' : `on ${res.from === 0 ? 'your' : names[res.from] + "'s"} discard`;
-        html = `<h2>${me ? 'You win!' : `${names[res.winner]} wins`}</h2>
-          <p class="sub">${how} · ${tileName(res.tile)}</p>
+        const call = res.selfDraw ? '自摸 Zimo!' : '胡 Hu!';
+        html = `<h2><span class="cn">${call.split(' ')[0]}</span> ${me ? 'You win!' : `${names[res.winner]} wins`}</h2>
+          <p class="sub">${call.split(' ')[1]} ${how} · ${tileName(res.tile)}</p>
           ${handTilesHTML(res)}
-          <table class="fan-table">${res.score.items.map((i) => `<tr><td>${i.name}</td><td>${i.fan}</td></tr>`).join('')}
-          <tr class="total"><td>Total</td><td>${res.score.fan} fan</td></tr></table>
+          <table class="fan-table">${res.score.items.map((i) => `<tr><td>${fanCN(i.name) ? `<span class="cn fan-cn">${fanCN(i.name)}</span>` : ''}${i.name}</td><td>${i.fan}</td></tr>`).join('')}
+          <tr class="total"><td>Total</td><td>${res.score.fan} 番 fan</td></tr></table>
           <p class="pay">${res.score.fan} fan = ${res.points} points${res.selfDraw ? ', paid by each player' : `, × 2 paid by ${res.from === 0 ? 'you' : names[res.from]}`}</p>`;
-        if (!me && res.from === 0) html += `<p class="small">You discarded the winning tile, so you pay double. Watching what others have called helps you spot danger.</p>`;
+        if (!me && res.from === 0) html += `<p class="small">You discarded the winning tile: in Hong Kong that's 出銃, "firing the gun", and you pay double. Watching what others have called helps you spot danger.</p>`;
       }
       html += scoresHTML(res);
       let btn = res.matchOver ? 'See final results' : 'Next hand';
