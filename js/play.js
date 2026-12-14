@@ -1,0 +1,428 @@
+// The game table: setup screen, the table itself, claims, coach tips and results.
+
+import { tileHTML, tileName, shortName, WINDS, WIND_CN } from './tiles.js';
+import { Game } from './game.js';
+import { botController, LEVELS } from './bots.js';
+import { adviseTurn, adviseClaim, stepsText } from './coach.js';
+import { toCounts, shanten, winningTiles } from './hand.js';
+import { settings, setSetting, recordHand, markChapter } from './store.js';
+import { CAST, TABLES, avatar } from './cast.js';
+import { topbar, seg, wireSegs, sleep } from './ui.js';
+import { clack, chime } from './sound.js';
+import { STORY_GAMES } from './storydata.js';
+
+const POS = ['me', 'right', 'top', 'left'];
+const CALL_CN = { pung: '碰', chow: '吃', kong: '槓', win: '胡', flower: '花' };
+
+export function mountPlay(root, { params }) {
+  if (params.story && STORY_GAMES[params.story]) {
+    const sg = STORY_GAMES[params.story];
+    return startGame(root, {
+      level: sg.level, speed: settings().speed, length: 'one', minFan: 0, coach: sg.coach,
+      cast: sg.cast, story: params.story, storyGame: sg,
+    });
+  }
+  const s = settings();
+  root.innerHTML = `${topbar('Play')}
+  <div class="page narrow">
+    <section class="panel">
+      <h2>Who's at the table?</h2>
+      ${seg('level', [{ v: 'easy', label: 'Easy' }, { v: 'normal', label: 'Normal' }, { v: 'auntie', label: 'Auntie', sub: 'hard' }], s.level)}
+      <div class="table-preview" id="tp"></div>
+      <label>Bot speed</label>
+      ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], s.speed)}
+      <label>Game length</label>
+      ${seg('length', [{ v: 'one', label: 'One hand' }, { v: 'east', label: 'East round' }, { v: 'full', label: 'Full game' }], s.length)}
+      <label>Minimum fan to win</label>
+      ${seg('minFan', [{ v: 0, label: '0' }, { v: 1, label: '1' }, { v: 3, label: '3' }], s.minFan)}
+      <label>Coach tips every turn</label>
+      ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.coach)}
+      <button class="btn primary wide" id="start">Sit down at the table</button>
+      <p class="hint">You can always tap <b>Hint</b> during a game for a suggestion and the reason for it.</p>
+    </section>
+  </div>`;
+  const preview = () => {
+    const lv = settings().level;
+    const blurb = { easy: 'Relaxed players who make mistakes. Good for learning.', normal: 'Solid, efficient players.', auntie: 'The tea house regulars. They chase big hands and see your hand coming.' }[lv];
+    root.querySelector('#tp').innerHTML = TABLES[lv].map((id) => `<span class="tp-seat">${avatar(id)}<small>${CAST[id].name}</small></span>`).join('') + `<p>${blurb}</p>`;
+  };
+  preview();
+  wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level') preview(); });
+  root.querySelector('#start').onclick = () => {
+    const st = settings();
+    root.innerHTML = '';
+    cleanupRef.fn = startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: TABLES[st.level] });
+  };
+  const cleanupRef = { fn: null };
+  return () => cleanupRef.fn && cleanupRef.fn();
+}
+
+function startGame(root, cfg) {
+  const cast = ['you', ...cfg.cast];
+  const names = cast.map((id, i) => (i === 0 ? 'You' : CAST[id].name));
+  const V = {
+    speed: cfg.speed, coach: cfg.coach, sel: null, turn: null, claim: null,
+    advice: null, ticker: '', menu: false, modal: null, dead: false,
+  };
+  const human = {
+    decideTurn(game, seat, opts) {
+      return new Promise((res) => {
+        V.turn = { opts, res };
+        V.sel = null;
+        V.advice = V.coach ? adviseTurn(game, 0, opts) : null;
+        if (opts.win && opts.win.allowed) chime([523, 659]);
+        render();
+      });
+    },
+    decideClaim(game, seat, tile, o, from) {
+      return new Promise((res) => {
+        V.claim = { tile, o, from, res };
+        V.advice = V.coach ? adviseClaim(game, 0, tile, o, from) : null;
+        render();
+      });
+    },
+  };
+  const controllers = [human, ...[1, 2, 3].map(() => botController(cfg.level, () => V.speed))];
+  const game = new Game({
+    minFan: cfg.minFan, length: cfg.length, controllers, names,
+    hooks: { handEnd: (res) => showHandEnd(res) },
+  });
+
+  root.innerHTML = `<div class="table-wrap">
+    <div class="table" id="table"></div>
+    <div class="fx" id="fx" aria-live="polite"></div>
+    <div id="overlay"></div>
+  </div>`;
+  const tableEl = root.querySelector('#table');
+  const fxEl = root.querySelector('#fx');
+  const overlay = root.querySelector('#overlay');
+
+  game.on((type, d) => {
+    if (V.dead) return;
+    if (type === 'log') V.ticker = d.text;
+    if (type === 'discard') { clack(); V.sel = null; }
+    if (type === 'claim') { banner(d.seat, d.type); clack(1.2); }
+    if (type === 'kong') banner(d.seat, 'kong');
+    if (type === 'flower') banner(d.seat, 'flower');
+    if (type === 'claimsClosed' && V.claim) { V.claim = null; V.advice = null; }
+    if (['log', 'discard', 'claim', 'kong', 'flower', 'draw', 'handStart', 'turn'].includes(type)) render();
+  });
+
+  function banner(seat, type) {
+    const el = document.createElement('div');
+    el.className = `banner b-${POS[seat]} t-${type}`;
+    el.innerHTML = `${CALL_CN[type] || ''}<small>${type === 'flower' ? 'Flower' : type[0].toUpperCase() + type.slice(1)}</small>`;
+    fxEl.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+
+  // ----------------------------------------------------------- rendering
+
+  function meldHTML(m, small = true) {
+    const tiles = m.tiles.map((t, i) => {
+      const down = m.concealed && m.type === 'kong' && (i === 0 || i === 3);
+      return tileHTML(down ? -1 : t, { cls: !m.concealed && t === m.claimed && i === m.tiles.indexOf(m.claimed) ? 'called' : '' });
+    }).join('');
+    return `<span class="meld ${small ? '' : 'big'}" title="${m.type}">${tiles}</span>`;
+  }
+
+  function flowersHTML(fl) {
+    return fl.length ? `<span class="flowers">${fl.map((t) => tileHTML(t)).join('')}</span>` : '';
+  }
+
+  function oppHTML(s) {
+    const p = game.p[s];
+    const w = game.seatWind(s);
+    return `<div class="opp opp-${POS[s]} ${game.turn === s ? 'active' : ''}">
+      <div class="who">${avatar(cast[s])}<div class="nm"><b>${names[s]}</b><small><span class="wind">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? ' · dealer' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
+      <div class="opp-tiles"><span class="count">${tileHTML(-1)}<b>×${p.hand.length}</b></span>${p.melds.map((m) => meldHTML(m)).join('')}${flowersHTML(p.flowers)}</div>
+    </div>`;
+  }
+
+  function pondHTML(s) {
+    const p = game.p[s];
+    const ld = game.lastDiscard;
+    const items = p.discards.map((d, i) => {
+      if (d.claimed) return '';
+      const last = ld && ld.seat === s && i === p.discards.length - 1;
+      return tileHTML(d.tile, { cls: last ? 'last' : '' });
+    }).join('');
+    return `<div class="pond pond-${POS[s]} ${game.turn === s ? 'active' : ''}">${items}</div>`;
+  }
+
+  function myHandHTML() {
+    const p = game.p[0];
+    const myTurn = !!V.turn;
+    const drawnLast = myTurn && game.drawn && game.drawn.seat === 0 && p.hand[p.hand.length - 1] === game.drawn.tile;
+    let hintIdx = -1;
+    if (V.advice && V.advice.action?.type === 'discard' && myTurn) hintIdx = p.hand.lastIndexOf(V.advice.action.tile);
+    const claimTiles = V.claim ? V.claim.tile : null;
+    return p.hand.map((t, i) => {
+      const cls = [
+        i === V.sel ? 'sel' : '',
+        i === hintIdx ? 'hint' : '',
+        drawnLast && i === p.hand.length - 1 ? 'drawn' : '',
+        myTurn ? 'can' : '',
+        claimTiles != null && t === claimTiles ? 'match' : '',
+      ].join(' ');
+      return tileHTML(t, { cls, attrs: `data-i="${i}" role="button" tabindex="0"` });
+    }).join('');
+  }
+
+  function actionsHTML() {
+    const b = [];
+    if (V.turn) {
+      const o = V.turn.opts;
+      if (o.win && o.win.allowed) b.push(`<button class="btn win" data-act="win">胡 Win! <small>${o.win.fan} fan</small></button>`);
+      for (const k of o.kongs) b.push(`<button class="btn call" data-act="kong" data-t="${k.tile}">槓 Kong ${shortName(k.tile)}</button>`);
+      if (V.sel != null) b.push(`<button class="btn primary" data-act="discard">Discard ${shortName(game.p[0].hand[V.sel])}</button>`);
+      else b.push(`<span class="prompt">${o.claimed ? 'Choose a tile to discard' : 'Your turn: tap a tile to discard'}</span>`);
+      b.push(`<button class="btn ghost" data-act="hint">Hint</button>`);
+    } else if (!V.claim) {
+      const who = game.turn != null && game.turn !== 0 ? names[game.turn] : '';
+      b.push(`<span class="prompt dim">${who ? `${who} is thinking…` : ''}</span>`);
+    }
+    return b.join('');
+  }
+
+  function claimHTML() {
+    if (!V.claim) return '';
+    const { tile, o, from } = V.claim;
+    const b = [];
+    if (o.win) b.push(`<button class="btn win" data-claim="win">胡 Win! <small>${o.win.fan} fan</small></button>`);
+    if (o.kong) b.push(`<button class="btn call" data-claim="kong">槓 Kong</button>`);
+    if (o.pung) b.push(`<button class="btn call" data-claim="pung">碰 Pung</button>`);
+    o.chows.forEach((ch, i) => {
+      const set = [ch[0], tile, ch[1]].sort((a, b2) => a - b2);
+      b.push(`<button class="btn call chow" data-claim="chow" data-i="${i}">吃 <span class="mini">${set.map((t) => tileHTML(t, { cls: t === tile ? 'called' : '' })).join('')}</span></button>`);
+    });
+    b.push(`<button class="btn ghost" data-claim="pass">Pass</button>`);
+    const too = o.winTooLow ? `<p class="small">This tile completes your hand, but it's only ${o.winTooLow.fan} fan (the table needs ${game.opts.minFan}).</p>` : '';
+    return `<div class="claim-panel" role="dialog" aria-label="Claim the discard">
+      <div class="cp-head">${tileHTML(tile)}<div><b>${names[from]}</b> discarded <b>${tileName(tile)}</b>${o.robbing ? ' to make a kong' : ''}.<br><small>${o.robbing ? 'You can rob the kong and win!' : 'Do you want it?'}</small></div><button class="btn ghost sm" data-claim="hint">Hint</button></div>
+      ${too}<div class="cp-btns">${b.join('')}</div>${V.advice ? `<div class="coach in-claim">${avatar('nainai')}<div class="coach-text"><b>Grandma says</b><p>${V.advice.text}</p></div></div>` : ''}</div>`;
+  }
+
+  function coachHTML() {
+    if (!V.advice || V.claim) return '';
+    return `<div class="coach ${V.coachOpen ? 'open' : ''}" data-act="togglecoach">${avatar('nainai')}<div class="coach-text"><b>Grandma says</b><p>${V.advice.text}</p></div><button class="x" data-act="closecoach" aria-label="Close tip">×</button></div>`;
+  }
+
+  function statusHTML() {
+    const p = game.p[0];
+    const s = shanten(toCounts(p.hand), p.melds.length);
+    const n = p.hand.length % 3 === 1 ? s : null;
+    let txt = '';
+    if (n === 0) {
+      const waits = winningTiles(toCounts(p.hand), p.melds.length);
+      txt = `Ready! Waiting on ${waits.map(shortName).join(', ')}`;
+    } else if (n != null) txt = `You're ${stepsText(n)}`;
+    return txt;
+  }
+
+  function render() {
+    if (V.dead || !game.p) return;
+    const w = game.seatWind(0);
+    const me = game.p[0];
+    tableEl.innerHTML = `
+      <button class="menu-btn" data-act="menu" aria-label="Game menu">☰</button>
+      ${[3, 2, 1].map(oppHTML).join('')}
+      <div class="center">
+        ${pondHTML(2)}${pondHTML(3)}
+        <div class="compass">
+          <div class="round"><span>${WIND_CN[game.roundWind]}</span><small>${WINDS[game.roundWind]} round</small></div>
+          <div class="wall">${game.wallLeft} <small>tiles left</small></div>
+          <div class="ticker">${V.ticker}</div>
+        </div>
+        ${pondHTML(1)}${pondHTML(0)}
+      </div>
+      <div class="me ${game.turn === 0 ? 'active' : ''}">
+        <div class="me-row">
+          <div class="who">${avatar('you')}<div class="nm"><b>You</b><small><span class="wind">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
+          <div class="my-melds">${me.melds.map((m) => meldHTML(m, false)).join('')}${flowersHTML(me.flowers)}</div>
+          <div class="status">${statusHTML()}</div>
+        </div>
+        ${coachHTML()}
+        <div class="hand ${V.turn ? 'my-turn' : ''}">${myHandHTML()}</div>
+        <div class="actions">${actionsHTML()}</div>
+      </div>
+      ${claimHTML()}`;
+  }
+
+  // ----------------------------------------------------------- input
+
+  function finishTurn(act) {
+    if (!V.turn) return;
+    const r = V.turn.res;
+    V.turn = null; V.advice = null; V.sel = null;
+    r(act);
+  }
+  function finishClaim(ans) {
+    if (!V.claim) return;
+    const r = V.claim.res;
+    V.claim = null; V.advice = null;
+    render();
+    r(ans);
+  }
+
+  tableEl.addEventListener('click', (e) => {
+    const tileEl = e.target.closest('.hand .tile');
+    if (tileEl && V.turn) {
+      const i = +tileEl.dataset.i;
+      if (V.sel === i) finishTurn({ type: 'discard', tile: game.p[0].hand[i] });
+      else { V.sel = i; clack(0.35); render(); }
+      return;
+    }
+    const a = e.target.closest('[data-act]');
+    if (a) {
+      const act = a.dataset.act;
+      if (act === 'discard' && V.sel != null) finishTurn({ type: 'discard', tile: game.p[0].hand[V.sel] });
+      if (act === 'win') finishTurn({ type: 'win' });
+      if (act === 'kong') finishTurn({ type: 'kong', tile: +a.dataset.t });
+      if (act === 'hint' && V.turn) { V.advice = adviseTurn(game, 0, V.turn.opts); render(); }
+      if (act === 'closecoach') { V.advice = null; render(); }
+      if (act === 'togglecoach') { V.coachOpen = !V.coachOpen; render(); }
+      if (act === 'menu') showMenu();
+      return;
+    }
+    const c = e.target.closest('[data-claim]');
+    if (c && V.claim) {
+      const k = c.dataset.claim;
+      if (k === 'hint') { V.advice = adviseClaim(game, 0, V.claim.tile, V.claim.o, V.claim.from); render(); return; }
+      if (k === 'chow') finishClaim({ type: 'chow', tiles: V.claim.o.chows[+c.dataset.i] });
+      else finishClaim({ type: k });
+    }
+  });
+
+  // ----------------------------------------------------------- overlays
+
+  function showMenu() {
+    overlay.innerHTML = `<div class="modal"><div class="sheet small">
+      <h2>Paused</h2>
+      <label>Bot speed</label>
+      ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], V.speed)}
+      <label>Coach tips every turn</label>
+      ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], V.coach)}
+      <div class="row">
+        <button class="btn primary" data-m="resume">Resume</button>
+        <a class="btn ghost" href="#rules" target="_blank" rel="noopener">Rules ↗</a>
+        <button class="btn ghost" data-m="quit">Leave table</button>
+      </div></div></div>`;
+    wireSegs(overlay, (k, v) => {
+      if (k === 'speed') { V.speed = v; setSetting('speed', v); }
+      if (k === 'coach') { V.coach = v; if (!cfg.story) setSetting('coach', v); }
+    });
+    overlay.querySelector('[data-m=resume]').onclick = () => {
+      overlay.innerHTML = '';
+      if (V.coach && V.turn && !V.advice) V.advice = adviseTurn(game, 0, V.turn.opts);
+      render();
+    };
+    overlay.querySelector('[data-m=quit]').onclick = () => { location.hash = cfg.story ? '#story' : '#'; };
+  }
+
+  function handTilesHTML(res) {
+    const melds = res.melds.map((m) => meldHTML(m, false)).join('');
+    let groups;
+    const sc = res.score;
+    if (sc.shape === 'regular' && sc.sets) {
+      // Show the concealed tiles split into the sets that won.
+      groups = sc.sets.slice(res.melds.length).map((x) => (x.type === 'chow' ? [x.t, x.t + 1, x.t + 2] : [x.t, x.t, x.t]));
+      groups.push([sc.pair, sc.pair]);
+    } else groups = [res.hand.slice()];
+    let marked = false;
+    const html = groups.map((g) => `<span class="meld big">${g.map((t) => {
+      const w = !marked && t === res.tile;
+      if (w) marked = true;
+      return tileHTML(t, { cls: w ? 'winning' : '' });
+    }).join('')}</span>`).join('');
+    return `<div class="win-hand">${melds}${html}${flowersHTML(res.flowers)}</div>`;
+  }
+
+  function scoresHTML(res) {
+    const order = [0, 1, 2, 3].sort((a, b) => res.scores[b] - res.scores[a]);
+    return `<div class="score-list">${order.map((s) => `<div class="sl-row ${s === 0 ? 'you' : ''}">${avatar(cast[s])}<span>${names[s]}</span><b>${res.scores[s]}</b>${res.delta[s] ? `<em class="${res.delta[s] > 0 ? 'up' : 'down'}">${res.delta[s] > 0 ? '+' : ''}${res.delta[s]}</em>` : '<em></em>'}</div>`).join('')}</div>`;
+  }
+
+  function showHandEnd(res) {
+    return new Promise((resolve) => {
+      V.turn = null; V.claim = null; V.advice = null;
+      render();
+      let html;
+      const sg = cfg.storyGame;
+      if (res.drawGame) {
+        html = `<h2>Draw game</h2><p>The wall ran out before anyone won. No points change, and the dealer stays.</p>`;
+        recordHand(false, 0);
+      } else {
+        const me = res.winner === 0;
+        recordHand(me, res.score.fan);
+        if (me) chime([523, 659, 784, 1047]);
+        const how = res.selfDraw ? 'self-drawn' : `on ${res.from === 0 ? 'your' : names[res.from] + "'s"} discard`;
+        html = `<h2>${me ? 'You win!' : `${names[res.winner]} wins`}</h2>
+          <p class="sub">${how} · ${tileName(res.tile)}</p>
+          ${handTilesHTML(res)}
+          <table class="fan-table">${res.score.items.map((i) => `<tr><td>${i.name}</td><td>${i.fan}</td></tr>`).join('')}
+          <tr class="total"><td>Total</td><td>${res.score.fan} fan</td></tr></table>
+          <p class="pay">${res.score.fan} fan = ${res.points} points${res.selfDraw ? ', paid by each player' : `, × 2 paid by ${res.from === 0 ? 'you' : names[res.from]}`}</p>`;
+        if (!me && res.from === 0) html += `<p class="small">You discarded the winning tile, so you pay double. Watching what others have called helps you spot danger.</p>`;
+      }
+      html += scoresHTML(res);
+      let btn = res.matchOver ? 'See final results' : 'Next hand';
+      if (sg) {
+        markChapter(cfg.story);
+        const won = res.winner === 0;
+        html += `<div class="story-outro">${avatar(sg.outroBy || 'nainai')}<p>${won ? sg.outroWin : sg.outroLose}</p></div>`;
+        btn = 'Back to the story';
+      }
+      overlay.innerHTML = `<div class="modal"><div class="sheet">${html}<div class="row"><button class="btn primary" id="next">${btn}</button>${sg ? `<button class="btn ghost" id="again">Play again</button>` : ''}</div></div></div>`;
+      overlay.querySelector('#next').onclick = () => {
+        overlay.innerHTML = '';
+        if (sg) { location.hash = `#story/${cfg.story}?done=1`; return; }
+        resolve();
+      };
+      const again = overlay.querySelector('#again');
+      if (again) again.onclick = () => { overlay.innerHTML = ''; V.dead = true; game.abort(); root.innerHTML = ''; restart.fn = startGame(root, cfg); };
+    });
+  }
+  const restart = { fn: null };
+
+  function showMatchEnd() {
+    if (V.dead || cfg.story) return;
+    const order = [0, 1, 2, 3].sort((a, b) => game.scores[b] - game.scores[a]);
+    const place = order.indexOf(0);
+    overlay.innerHTML = `<div class="modal"><div class="sheet">
+      <h2>${['You came first!', 'Second place', 'Third place', 'Fourth place'][place]}</h2>
+      <p class="sub">${game.handNo} hand${game.handNo === 1 ? '' : 's'} played against ${LEVELS[cfg.level].label} bots</p>
+      ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
+      <div class="row"><button class="btn primary" id="again">Play again</button><a class="btn ghost" href="#">Menu</a></div></div></div>`;
+    overlay.querySelector('#again').onclick = () => { overlay.innerHTML = ''; V.dead = true; root.innerHTML = ''; restart.fn = startGame(root, cfg); };
+  }
+
+  // Story intro, then play.
+  (async () => {
+    if (cfg.storyGame?.intro) {
+      await new Promise((r) => {
+        overlay.innerHTML = `<div class="modal"><div class="sheet small"><div class="story-outro">${avatar(cfg.storyGame.introBy || 'nainai')}<p>${cfg.storyGame.intro}</p></div><div class="row"><button class="btn primary" id="go">Let's play</button></div></div></div>`;
+        overlay.querySelector('#go').onclick = () => { overlay.innerHTML = ''; r(); };
+      });
+    }
+    await sleep(50);
+    await game.playMatch();
+    showMatchEnd();
+  })().catch((e) => console.error(e));
+
+  const onKey = (e) => {
+    if (!V.turn || e.target.closest('input,textarea')) return;
+    const n = game.p[0].hand.length;
+    if (e.key === 'ArrowRight') { V.sel = V.sel == null ? 0 : Math.min(n - 1, V.sel + 1); render(); }
+    else if (e.key === 'ArrowLeft') { V.sel = V.sel == null ? n - 1 : Math.max(0, V.sel - 1); render(); }
+    else if ((e.key === 'Enter' || e.key === ' ') && V.sel != null) { e.preventDefault(); finishTurn({ type: 'discard', tile: game.p[0].hand[V.sel] }); }
+  };
+  document.addEventListener('keydown', onKey);
+
+  return () => {
+    V.dead = true;
+    game.abort();
+    document.removeEventListener('keydown', onKey);
+    if (restart.fn) restart.fn();
+  };
+}

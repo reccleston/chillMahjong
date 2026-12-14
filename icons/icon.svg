@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#b5392b"/><stop offset="1" stop-color="#5e1912"/></radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#eadcb9"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="200" fill="none" stroke="#d9a84e" stroke-width="6" opacity=".45"/>
+  <g transform="rotate(-6 256 270)">
+    <rect x="160" y="112" width="192" height="272" rx="26" fill="#1f5745"/>
+    <rect x="160" y="96" width="192" height="264" rx="26" fill="url(#face)"/>
+    <text x="256" y="300" font-size="190" text-anchor="middle" fill="#b3261e" font-family="'Kaiti SC','STKaiti','Songti SC',serif" font-weight="700">中</text>
+  </g>
+</svg>

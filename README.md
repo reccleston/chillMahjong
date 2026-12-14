@@ -1,0 +1,78 @@
+# chillMahjong 麻將
+
+A quiet game of Hong Kong style Chinese mahjong, set in a night tea house. It runs in the browser on a computer
+or an iPhone (add it to the Home Screen and it works offline). Plain ES modules, no build step, no dependencies.
+
+## What's in it
+
+- **Learn with Grandma** (story mode): nine short chapters at the Jade Kettle tea house. Grandma, Cousin Lily,
+  Uncle Bao and Grandpa Wen teach the tiles (144: suits, honors, bonus), the sets (chow, pung, kong, pair),
+  the winning shape, what to discard, when to call a tile, and fan scoring. Each lesson has small exercises
+  (tap the tiles, pick a discard, call or pass), with an explanation for every answer. Chapter 8 is a real
+  hand with Grandma's tip every turn; chapter 9 is a hand against the aunties.
+- **Play**: you against three bots.
+  - Difficulty: **Easy** (relaxed, makes mistakes), **Normal** (efficient), **Auntie** (efficient, chases
+    valuable hands, and plays safe tiles when someone looks close to winning).
+  - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).
+  - Length: one hand, East round, or a full game. Minimum fan to win: 0, 1 or 3.
+  - **Hint** at any time: the coach suggests a discard or a call and says why (lonely tiles, edge shapes,
+    spare tiles, how many tiles would help, which tiles you're waiting on, danger from other players).
+  - Coach tips every turn can be switched on.
+- **Rules**: each key rule with a looping animation (the tiles, setup, a turn, chow, pung, kong, the winning
+  hand, claim priority, flowers, payment, winds and the dealer, special hands, draw game) and the fan table.
+- **Tiles & Sets**: every tile by type; hover (computer) or tap (phone) for its name, Chinese name, pinyin,
+  how many are in a set and how it's used. A Sets tab shows each set, some "not a set" examples and a whole
+  winning hand.
+- **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
+
+## Rules used
+
+Hong Kong style, simplified for learning:
+
+- 144 tiles, 4 players, 13 tiles each; the dealer (East) starts with 14. Flowers are set aside and replaced.
+- Claims: win beats pung/kong beats chow; chow only from the player on your left. Robbing a kong is allowed.
+- Win: four sets and a pair, or seven pairs, or thirteen orphans.
+- Fan: self-drawn, concealed hand, no flowers, own flower/season, full bouquet, all chows, dragon pungs,
+  seat and round wind pungs, last tile, kong replacement, robbing a kong, all pungs, half flush, seven pairs,
+  small/big three dragons, full flush, all honors, small/big four winds, thirteen orphans. Limit 13.
+- Points: 1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 for 0-13 fan. Self-drawn: each player pays.
+  On a discard: the discarder pays double.
+- The dealer keeps the deal after a win or a draw game; otherwise it passes to the right.
+
+## Run it
+
+```
+node serve.mjs
+```
+
+Then open http://localhost:5180. The server also prints an address for a phone on the same Wi-Fi.
+
+## Check it
+
+```
+node tools/sim.mjs [hands] [levels] [minFan]
+```
+
+Plays bot-only hands headlessly (default 300 hands, `easy,normal,auntie,normal`), checks that all 144 tiles
+are accounted for after every move and that no win is below the minimum fan, and prints wins, deal-ins and
+points per level.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `js/tiles.js` | Tile codes, names, info and the drawn SVG faces |
+| `js/hand.js` | Shanten (steps from ready), winning shapes, waits, useful tiles, discard ratings |
+| `js/scoring.js` | Fan scoring and the fan table |
+| `js/game.js` | The engine: wall, deal, turns, claims, kongs, flowers, payment, rounds |
+| `js/bots.js` | Easy, Normal and Auntie bots |
+| `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
+| `js/play.js` | The table screen |
+| `js/story.js`, `js/storydata.js` | Story mode runner and chapters |
+| `js/rulespage.js`, `js/stage.js` | Rules page and the little animation engine |
+| `js/gallery.js` | Tiles & Sets |
+| `js/app.js`, `js/ui.js`, `js/store.js`, `js/sound.js`, `js/cast.js` | Shell, helpers, saved settings, sounds, characters |
+| `sw.js`, `manifest.webmanifest` | Offline support and Home Screen install |
+| `tools/sim.mjs` | Headless bot-vs-bot test |
+
+Settings and story progress are saved in the browser on this device only.

@@ -1,0 +1,24 @@
+// Offline cache for chillMahjong. Bump VERSION with APP_VERSION in js/app.js.
+const VERSION = '0.1.0';
+const CACHE = `chillmahjong-${VERSION}`;
+const SHELL = [
+  './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+  'js/app.js', 'js/ui.js', 'js/store.js', 'js/sound.js', 'js/tiles.js', 'js/hand.js', 'js/scoring.js',
+  'js/game.js', 'js/bots.js', 'js/coach.js', 'js/cast.js', 'js/play.js', 'js/stage.js', 'js/rulespage.js',
+  'js/gallery.js', 'js/story.js', 'js/storydata.js',
+  'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// Cache first, then network; everything the app needs is in the shell.
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+});
