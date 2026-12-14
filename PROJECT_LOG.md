@@ -2,6 +2,25 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.4.1, quiet learning pages, pronunciation labels
+
+**What changed**
+- Game sounds (clack, chime, spoken calls) now play only while the game is the page on screen: not from a
+  hidden tab, not after leaving the table. `sound.js` also skips sounds whenever the tab is hidden.
+- Words & Sayings: pronunciations are labelled 普 (Mandarin) and 粵 (Cantonese), and hovering or tapping
+  either label or its 🔊 button shows a box explaining which language it is and where it's spoken. Underlined
+  word tooltips now say "Mandarin … · Cantonese …".
+
+**Why**
+- The owner heard tile clicks while watching the learning animations. The animation engine has no sound code;
+  the likely source was a game still running in another tab (the in-game Rules ↗ / Words ↗ links open a new
+  tab and the bots keep playing). The owner also wanted Mandarin and Cantonese told apart clearly.
+
+**Tested**
+- Browser, with audio calls counted: 18 sounds in 8 s of a game, 0 on Rules and 0 on Words after leaving it.
+- Hover boxes on 普/粵 text and on the 🔊 buttons. A real hidden-tab test wasn't possible in the preview; the
+  guard uses `document.hidden`.
+
 ## 2026-12-14: v0.4.0, four difficulty levels
 
 **What changed**

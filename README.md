@@ -30,12 +30,15 @@ or an iPhone (add it to the Home Screen and it works offline). Plain ES modules,
 - **Words & Sayings**: 39 classic terms in six groups (calls you say aloud, hands and shapes, at the table,
   scoring and famous wins, tile nicknames, sayings). Each has the Chinese, Mandarin pinyin, Cantonese, the
   literal meaning, when you'd use it, an animated example, and 🔊 buttons that use the device's Cantonese or
-  Mandarin voice. Search and filter by group; `#words?w=<id>` opens one word.
+  Mandarin voice. Hover or tap 普 (Mandarin) and 粵 (Cantonese) to see which is which. Search and filter by
+  group; `#words?w=<id>` opens one word.
 - **The words in the game**: vocabulary words are underlined on the Rules, Tiles & Sets, story and coach
   text. Hover or tap for the meaning; click or tap again to open it in Words & Sayings. Calls show as
   碰 Pung!, 吃 Chow!, 槓 Kong!, 胡 Hu! and 自摸 Zimo!; the ready status says 聽牌; the fan list on the
   results screen and in the Rules shows each item's Chinese name. Optional: calls spoken aloud in Cantonese
   (Settings).
+- **Sound**: tile clicks and chimes come only from a game on screen. The learning animations are silent, and a
+  game left open in another tab stays quiet.
 - **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
 
 ## Rules used

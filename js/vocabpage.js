@@ -2,7 +2,7 @@
 
 import { WORDS, CATEGORIES, speak, canSpeak } from './vocab.js';
 import { makeStage } from './stage.js';
-import { topbar, esc } from './ui.js';
+import { topbar, esc, wireTooltips } from './ui.js';
 
 export function mountWords(root, { params }) {
   let cat = params.cat || 'all';
@@ -63,6 +63,7 @@ export function mountWords(root, { params }) {
     if (b) speak(b.dataset.say, b.dataset.lang);
   });
   filter();
+  const unTip = wireTooltips(root, '[data-ptip]', (el) => PRON_TIP[el.dataset.ptip]);
 
   if (params.w) {
     const card = root.querySelector(`.word-card[data-id="${CSS.escape(params.w)}"]`);
@@ -72,8 +73,16 @@ export function mountWords(root, { params }) {
       for (const ms of [60, 400, 900]) setTimeout(() => card.scrollIntoView({ block: 'start' }), ms);
     }
   }
-  return () => { io.disconnect(); stops.forEach((f) => f()); };
+  return () => { io.disconnect(); stops.forEach((f) => f()); unTip(); };
 }
+
+const ZH = `<b><span class="cn">普</span> Mandarin</b> (普通話, Pǔtōnghuà): the main language of mainland China and Taiwan. Written here in pinyin; the accent marks show the tone.`;
+const YUE = `<b><span class="cn">粵</span> Cantonese</b> (粵語, Yuhtyúh): spoken in Hong Kong and Guangdong, where Hong Kong style mahjong comes from. It's what you'd hear at the Jade Kettle. Written the common Hong Kong way, without tone marks.`;
+const PRON_TIP = {
+  zh: ZH, yue: YUE,
+  'zh-say': `<p class="tip-kind">🔊 Hear it in Mandarin</p>${ZH}`,
+  'yue-say': `<p class="tip-kind">🔊 Hear it in Cantonese</p>${YUE}`,
+};
 
 function cardHTML(w) {
   const sayCn = w.cn.replace(/[^㐀-鿿]/g, '');
@@ -81,8 +90,8 @@ function cardHTML(w) {
     <header>
       <span class="word-cn cn ${w.cn.length >= 3 ? 'long' : ''}">${w.cn}</span>
       <div class="word-name"><h3>${w.en}${w.also.length && /^[A-Z]/.test(w.also[0]) ? ` <small>(${esc(w.also.filter((a) => /^[A-Z]/.test(a)).join(', '))})</small>` : ''}</h3>
-        <p class="pron"><span title="Mandarin">${w.py}</span>${w.yue ? ` · <span title="Cantonese">粵 ${w.yue}</span>` : ''}</p></div>
-      ${canSpeak() ? `<div class="say"><button class="btn ghost sm" data-say="${sayCn}" data-lang="yue" aria-label="Say it in Cantonese">🔊 粵</button><button class="btn ghost sm" data-say="${sayCn}" data-lang="zh" aria-label="Say it in Mandarin">🔊 普</button></div>` : ''}
+        <p class="pron"><span class="pr" data-ptip="zh"><i>普</i> ${w.py}</span>${w.yue ? ` · <span class="pr" data-ptip="yue"><i>粵</i> ${w.yue}</span>` : ''}</p></div>
+      ${canSpeak() ? `<div class="say"><button class="btn ghost sm" data-say="${sayCn}" data-lang="yue" data-ptip="yue-say" aria-label="Say it in Cantonese">🔊 粵</button><button class="btn ghost sm" data-say="${sayCn}" data-lang="zh" data-ptip="zh-say" aria-label="Say it in Mandarin">🔊 普</button></div>` : ''}
     </header>
     <p class="lit">Literally ${w.lit}</p>
     <p>${w.text}</p>

@@ -8,7 +8,7 @@ import { toCounts, shanten, winningTiles } from './hand.js';
 import { settings, setSetting, recordHand, markChapter } from './store.js';
 import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
 import { topbar, seg, wireSegs, sleep } from './ui.js';
-import { clack, chime } from './sound.js';
+import { clack as clackRaw, chime as chimeRaw } from './sound.js';
 import { STORY_GAMES } from './storydata.js';
 import { fanCN, speak } from './vocab.js';
 
@@ -66,6 +66,11 @@ export function mountPlay(root, { params }) {
 }
 
 function startGame(root, cfg) {
+  // The table only makes noise while it's the page on screen: not after leaving it, and not while
+  // the player reads the Rules or Words in another tab.
+  const onScreen = () => !V.dead && !document.hidden && root.isConnected && /^#play/.test(location.hash || '#play');
+  const clack = (n) => { if (onScreen()) clackRaw(n); };
+  const chime = (n) => { if (onScreen()) chimeRaw(n); };
   const cast = ['you', ...cfg.cast];
   const names = cast.map((id, i) => (i === 0 ? 'You' : CAST[id].name));
   const V = {
@@ -127,7 +132,7 @@ function startGame(root, cfg) {
     el.className = `banner b-${POS[seat]} t-${type}`;
     el.innerHTML = `${CALL_CN[type] || ''}<small>${CALL_EN[type] || type}</small>`;
     fxEl.appendChild(el);
-    if (settings().voice && CALL_SAY[type]) speak(CALL_SAY[type], 'yue');
+    if (settings().voice && CALL_SAY[type] && onScreen()) speak(CALL_SAY[type], 'yue');
     setTimeout(() => el.remove(), 1400);
   }
 

@@ -13,8 +13,11 @@ function ac() {
   return ctx;
 }
 
+// Sounds only play in the tab the player is looking at.
+const quiet = () => !settings().sound || document.hidden;
+
 export function clack(strength = 1) {
-  if (!settings().sound) return;
+  if (quiet()) return;
   const a = ac(); if (!a) return;
   const t = a.currentTime;
   const len = 0.06;
@@ -29,7 +32,7 @@ export function clack(strength = 1) {
 }
 
 export function chime(notes = [659, 784, 988]) {
-  if (!settings().sound) return;
+  if (quiet()) return;
   const a = ac(); if (!a) return;
   notes.forEach((f, i) => {
     const t = a.currentTime + i * 0.12;
