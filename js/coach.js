@@ -4,6 +4,7 @@ import { tileName, shortName, isHonor, isTerminal, suitOf, rankOf, SUITS } from 
 import { toCounts, winningTiles, rateDiscards } from './hand.js';
 import { rateForBot, shantenAfterCall, isValueHonor, threat } from './bots.js';
 import { shanten } from './hand.js';
+import { planFan, planText } from './fanplan.js';
 
 export function stepsText(s) {
   if (s <= -1) return 'a winning hand';
@@ -89,6 +90,18 @@ export function judgeDiscard(hand, t) {
 export function adviseDiscard(game, seat) {
   const pl = game.p[seat];
   const ratings = rateForBot(game, seat, 'auntie');
+  const min = game.opts.minFan;
+  if (min > 0) {
+    // A fast hand is no use if it can't score the table's minimum.
+    for (const r of ratings) {
+      const left = pl.hand.slice(); left.splice(left.indexOf(r.tile), 1);
+      r.plan = planFan(game, seat, left, pl.melds);
+      r.raw = r.score;
+      if (r.plan.fan + 1 < min) r.score -= 120; // can't get there even by drawing the winning tile
+      else if (r.plan.fan < min) r.score -= 12; // only by drawing it
+    }
+    ratings.sort((a, b) => b.score - a.score);
+  }
   const best = ratings[0];
   const now = shanten(toCounts(pl.hand), pl.melds.length);
   const parts = [];
@@ -100,9 +113,13 @@ export function adviseDiscard(game, seat) {
   } else {
     parts.push(`You stay ${stepsText(best.shanten)}, with ${best.useful} tiles left that would help (${kindsText(best.kinds)}).`);
   }
+  if (min > 0 && (min >= 3 || best.plan.fan < min)) parts.push(planText(best.plan, min));
+  const forFan = min > 0 && best.raw < Math.max(...ratings.map((r) => r.raw)) - 0.5;
   // Mention defense when it changed the pick.
   const fastest = ratings.slice().sort((a, b) => a.shanten - b.shanten || b.useful - a.useful)[0];
-  if (fastest.tile !== best.tile) {
+  if (forFan) {
+    parts.push(`${tileName(fastest.tile)} would be ${fastest.shanten < best.shanten || fastest.useful > best.useful ? 'faster' : 'as fast'}, but this keeps a better path to ${min} fan.`);
+  } else if (fastest.tile !== best.tile) {
     const scary = [1, 2, 3].map((k) => (seat + k) % 4).filter((o) => threat(game, o) >= 0.5);
     if (scary.length && fastest.shanten >= best.shanten) {
       parts.push(`(${list(scary.map((o) => game.names[o]))} ${scary.length > 1 ? 'look' : 'looks'} close to winning, so this is also a safer tile to let go.)`);
@@ -127,23 +144,36 @@ export function adviseClaim(game, seat, tile, o, from) {
   const value = isHonor(tile) && isValueHonor(game, seat, tile);
   const notes = [];
   let pick = null;
-  if (o.kong) {
+  // Calling opens your hand. Don't, if that would leave it too cheap to win at this table.
+  const min = game.opts.minFan;
+  const before = min > 0 ? planFan(game, seat, pl.hand, pl.melds) : null;
+  const tooCheap = (type, used) => {
+    if (!min) return false;
+    const hand = pl.hand.slice();
+    for (const t of used) hand.splice(hand.indexOf(t), 1);
+    const after = planFan(game, seat, hand, pl.melds.concat([{ type, tiles: [...used, tile], concealed: false }]));
+    return after.fan + 1 < min || (after.fan < min && before.fan >= min);
+  };
+  const cheapNote = (type) => `A ${type} would be faster, but it opens your hand and you'd struggle to reach the ${min} fan this table needs.`;
+  if (o.kong && !tooCheap('kong', [tile, tile, tile])) {
     const s1 = shantenAfterCall(pl.hand, pl.melds, [tile, tile, tile]);
     if (s1 <= s0) { pick = { type: 'kong' }; notes.push(`<b>Kong</b>: you hold three ${name}s, so the fourth makes a kong. You then draw a bonus replacement tile and stay ${stepsText(s1)}.`); }
   }
   if (!pick && o.pung) {
     const s1 = shantenAfterCall(pl.hand, pl.melds, [tile, tile]);
-    if (value && s1 <= s0) { pick = { type: 'pung' }; notes.push(`<b>Pung</b>: a pung of ${name} scores fan, and it brings you to ${stepsText(s1)}.`); }
+    if (s1 <= s0 && (value || s1 < s0) && tooCheap('pung', [tile, tile])) notes.push(cheapNote('pung'));
+    else if (value && s1 <= s0) { pick = { type: 'pung' }; notes.push(`<b>Pung</b>: a pung of ${name} scores fan, and it brings you to ${stepsText(s1)}.`); }
     else if (s1 < s0) { pick = { type: 'pung' }; notes.push(`<b>Pung</b>: your pair of ${name}s becomes a finished set, moving you from ${stepsText(s0)} to ${stepsText(s1)}.`); }
     else notes.push(`A pung is possible, but it wouldn't bring you closer (still ${stepsText(s1)}), and it opens your hand.`);
   }
   if (!pick && o.chows.length) {
     let best = null;
     for (const ch of o.chows) {
-      const s1 = shantenAfterCall(pl.hand, pl.melds, ch);
-      if (!best || s1 < best.s1) best = { ch, s1 };
+      const s1 = shantenAfterCall(pl.hand, pl.melds, ch), cheap = s1 < s0 && tooCheap('chow', ch);
+      if (!best || s1 + cheap * 10 < best.s1 + best.cheap * 10) best = { ch, s1, cheap };
     }
-    if (best.s1 < s0) {
+    if (best.cheap) notes.push(cheapNote('chow'));
+    else if (best.s1 < s0) {
       pick = { type: 'chow', tiles: best.ch };
       notes.push(`<b>Chow</b> ${shortName(best.ch[0])}-${shortName(tile)}-${shortName(best.ch[1])}: three in a row finishes a set, moving you from ${stepsText(s0)} to ${stepsText(best.s1)}. You can only chow from the player on your left.`);
     } else {
@@ -162,6 +192,7 @@ export function adviseClaim(game, seat, tile, o, from) {
 export function adviseTurn(game, seat, opts) {
   if (opts.win && opts.win.allowed) return { action: { type: 'win' }, text: `<b>Declare the win!</b> Your hand is complete: ${opts.win.items.map((i) => `${i.name} ${i.fan}`).join(', ')}.` };
   const d = adviseDiscard(game, seat);
+  if (opts.win) d.text = `Your hand is complete, but it only scores ${opts.win.fan} fan and this table needs ${game.opts.minFan}, so keep going. ` + d.text;
   if (opts.kongs.length) {
     const k = opts.kongs[0];
     d.text = `You can declare a kong of ${tileName(k.tile)} (${k.kind === 'concealed' ? 'four in your hand' : 'add it to your pung'}) and draw a replacement. It usually helps. Otherwise: ` + d.text;

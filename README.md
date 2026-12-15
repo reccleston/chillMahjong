@@ -55,6 +55,8 @@ in Safari, then Share → Add to Home Screen.
   - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.
   - **Hint** at any time: the coach suggests a discard or a call and says why (lonely tiles, edge shapes,
     spare tiles, how many tiles would help, which tiles you're waiting on, danger from other players).
+    Hints are the same at every difficulty. On a table with a minimum fan they also plan for it: they show the path
+    to the minimum and advise against calls that would leave the hand too cheap to win.
   - Coach tips every turn can be switched on. The × on a tip, or **Hide hint**, puts tips away for the rest of
     the game; **Hint** brings them back.
 - **Rules**: each key rule with a looping animation (the tiles, setup, a turn, chow, pung, kong, the winning
@@ -87,7 +89,8 @@ in Safari, then Share → Add to Home Screen.
 - **Voice credit**: the Mandarin calls are AI-performed, not recordings of people, made with Qwen3-TTS (Apache 2.0).
   See `tools/voices/README.md`.
 - **Sound**: tile clicks and chimes come only from a game on screen. The learning animations are silent, and a
-  game left open in another tab stays quiet.
+  game left open in another tab stays quiet. On an iPhone the game plays even with the silent switch on (iOS 16.4 or
+  later); that pauses other apps' music, so turn off both Sound and the spoken calls to keep it playing.
 - **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
 
 ## Rules used
@@ -134,6 +137,7 @@ points per level.
 | `js/climb.js`, `js/climbpage.js` | The Climb: its nine tables, random setups and saved progress, and its page |
 | `js/cast.js`, `js/sprites.js` | The characters, table seating, and their pixel portraits |
 | `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
+| `js/fanplan.js` | What a hand could realistically score, for hints on minimum-fan tables |
 | `js/play.js` | The table screen |
 | `js/boardfit.js` | Works out the largest discard tiles and wall that fit |
 | `js/fireworks.js` | The winner's golden fireworks and sparkles |
@@ -145,6 +149,7 @@ points per level.
 | `js/app.js`, `js/ui.js`, `js/store.js`, `js/sound.js`, `js/cast.js` | Shell, helpers, saved settings, sounds, characters |
 | `sw.js`, `manifest.webmanifest` | Offline support and Home Screen install |
 | `tools/sim.mjs` | Headless bot-vs-bot test |
+| `tools/coachsim.mjs` | How well the hints play: one seat follows every hint against three bots |
 | `tools/voices/` | How the Mandarin calls were made (not needed to play) |
 
 Settings and story progress are saved in the browser on this device only.

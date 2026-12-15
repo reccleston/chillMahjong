@@ -2,6 +2,31 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-15: v0.12.0, hints plan for the minimum fan, and iPhone sound
+
+**What changed**
+- Hints (`js/fanplan.js`): on tables with a minimum fan, each discard and call is checked against what the hand could
+  realistically score (exact once it's ready). Hints avoid calls and discards that leave it too cheap, and say how it
+  gets to the minimum. Nothing changes at 0 fan.
+- iPhone sound: the page now asks for a "playback" audio session, since iPhones otherwise mute web sound with the silent
+  switch on. Audio starts inside a tap, restarts after a call or a locked screen, and sounds that can't play on time are
+  skipped instead of bursting out together later. With both sound settings off, the session is given back.
+
+**Why**
+- Hints could steer a player into a hand that can't win at a 3-fan table. The owner heard nothing on the live site on
+  an iPhone.
+
+**Decisions and findings**
+- The silent switch is the likely cause, not a confirmed one: no iPhone or simulator was available here.
+- The playback session pauses other apps' music. Accepted, since the owner wants to hear the game.
+
+**Tested**
+- `tools/coachsim.mjs`, one seat following every hint for 400 hands at 3 fan, before and after: against Normal 82 to 115
+  wins, and 64 to 118 on other deals; Auntie 53 to 99; Easy 114 to 172. At 0 fan the results are identical.
+- `tools/sim.mjs` at 3 fan: no problems.
+- In the browser: audio starts on a tap, recovers when suspended, doesn't burst, and gives the session back when off (with
+  a stand-in for the iPhone's audio session). A real game played a clip for every call. No console errors.
+
 ## 2026-12-15: v0.11.1, wins play in full with Reduce Motion on
 
 **What changed**
