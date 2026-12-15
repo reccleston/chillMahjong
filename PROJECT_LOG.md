@@ -2,6 +2,21 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.7.2, Cantonese or Mandarin calls
+
+**What changed**
+- Settings: under "Say calls aloud" (on/off), two linked rows, 粵 Cantonese and 普 Mandarin, each On/Off. They
+  always hold opposite values (turning one on or off flips the other), saved as `voiceLang` ('yue' or 'zh').
+  The rows dim when calls are off. A "Hear a call" button plays a sample win call.
+- The bots' calls use the chosen language's words. Cantonese: 碰, 上, 槓, 食糊, 自摸. Mandarin: 碰, 吃, 槓, 胡了, 自摸.
+
+**Why**
+- The owner wanted to choose between Cantonese and Mandarin for the spoken calls, with one on and the other off.
+
+**Tested**
+- Browser: every toggle combination flips the other row and saves across a reload; calls off dims the rows.
+  In a game with Mandarin chosen, speech received 吃/zh-CN and 碰/zh-CN (recorded, not heard). No console errors.
+
 ## 2026-12-14: v0.7.1, bigger player cards; the deal carries over
 
 **What changed**

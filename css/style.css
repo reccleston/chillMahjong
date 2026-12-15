@@ -618,6 +618,11 @@ body.labels .tile .lab {
 .flowers { --tw: calc(var(--mw, 22px) * 1.05); }
 .opp-tiles .flowers .tile, .my-melds .flowers .tile { cursor: help; }
 
+.voice-langs { margin-left: 10px; padding-left: 12px; border-left: 2px solid var(--line); transition: opacity 0.2s; }
+.voice-langs.off { opacity: 0.45; }
+.voice-langs .cn { color: var(--gold2); font-weight: 700; margin-right: 4px; }
+.voice-langs #hear-call { margin-top: 10px; }
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 720px) {

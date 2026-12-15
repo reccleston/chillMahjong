@@ -7,10 +7,10 @@ import { mountRules } from './rulespage.js';
 import { mountTiles } from './gallery.js';
 import { mountStory } from './story.js';
 import { mountWords, openWordCard } from './vocabpage.js';
-import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
+import { glossify, termTip, GLOSS_AREAS, speak } from './vocab.js';
 import { topbar, seg, wireSegs, wireTooltips } from './ui.js';
 
-export const APP_VERSION = '0.7.1';
+export const APP_VERSION = '0.7.2';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -97,16 +97,42 @@ function mountSettings(root) {
       ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.coach)}
       <label>Sound</label>
       ${seg('sound', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.sound)}
-      <label>Say calls aloud (碰! 上! 食糊!) in Cantonese</label>
+      <label>Say calls aloud</label>
       ${seg('voice', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.voice)}
-      <p class="hint">Uses your device's Chinese voice, if it has one. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
+      <div class="voice-langs ${s.voice ? '' : 'off'}">
+        <label><span class="cn">粵</span> Cantonese: 碰! 上! 槓! 食糊! 自摸!</label>
+        ${seg('lang-yue', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], (s.voiceLang || 'yue') === 'yue')}
+        <label><span class="cn">普</span> Mandarin: 碰! 吃! 槓! 胡了! 自摸!</label>
+        ${seg('lang-zh', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.voiceLang === 'zh')}
+        <button class="btn ghost sm" id="hear-call">🔊 Hear a call</button>
+      </div>
+      <p class="hint">One language at a time: switching one on switches the other off. Uses your device's Chinese voice, if it has one. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
     </section>
     <section class="panel">
       <h2>Story</h2>
       <button class="btn ghost" id="reset-story">Reset story progress</button>
     </section>
   </div>`;
-  wireSegs(root, (k, v) => setSetting(k, v));
+  // The two language rows always hold opposite values.
+  const setSeg = (name, val) => root.querySelectorAll(`.seg[data-name="${name}"] button`).forEach((b) => {
+    const on = b.dataset.v === String(val);
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+  });
+  wireSegs(root, (k, v) => {
+    if (k === 'lang-yue' || k === 'lang-zh') {
+      const lang = (k === 'lang-yue') === v ? 'yue' : 'zh';
+      setSetting('voiceLang', lang);
+      setSeg('lang-yue', lang === 'yue');
+      setSeg('lang-zh', lang === 'zh');
+      return;
+    }
+    setSetting(k, v);
+    if (k === 'voice') root.querySelector('.voice-langs').classList.toggle('off', !v);
+  });
+  root.querySelector('#hear-call').onclick = () => {
+    const lang = settings().voiceLang || 'yue';
+    speak(lang === 'yue' ? '食糊' : '胡了', lang);
+  };
   root.querySelector('#reset-story').onclick = (e) => { resetStory(); e.target.textContent = 'Story progress cleared'; };
 }
 

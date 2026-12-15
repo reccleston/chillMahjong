@@ -15,8 +15,12 @@ import { fanCN, speak } from './vocab.js';
 const POS = ['me', 'right', 'top', 'left'];
 const CALL_CN = { pung: '碰', chow: '吃', kong: '槓', win: '胡', zimo: '自摸', flower: '花' };
 const CALL_EN = { pung: 'Pung!', chow: 'Chow!', kong: 'Kong!', win: 'Hu! Win', zimo: 'Zimo! Self-drawn', flower: 'Flower' };
-// What players say aloud (Cantonese): 食糊 "sik wu" for a win.
-const CALL_SAY = { pung: '碰', chow: '上', kong: '槓', win: '食糊', zimo: '自摸' };
+// What players say aloud. Cantonese: 上 "seung" for a chow, 食糊 "sik wu" for a win.
+// Mandarin: 吃 "chī" for a chow, 胡了 "hú le" for a win.
+const CALL_SAY = {
+  yue: { pung: '碰', chow: '上', kong: '槓', win: '食糊', zimo: '自摸' },
+  zh: { pung: '碰', chow: '吃', kong: '槓', win: '胡了', zimo: '自摸' },
+};
 
 // The game in progress, kept (paused) while the player looks at other pages.
 let live = null;
@@ -320,7 +324,8 @@ function startGame(viewRoot, cfg) {
     el.className = `banner b-${POS[seat]} t-${type}`;
     el.innerHTML = `${CALL_CN[type] || ''}<small>${CALL_EN[type] || type}</small>`;
     fxEl.appendChild(el);
-    if (settings().voice && CALL_SAY[type] && onScreen()) speak(CALL_SAY[type], 'yue');
+    const lang = settings().voiceLang === 'zh' ? 'zh' : 'yue';
+    if (settings().voice && CALL_SAY[lang][type] && onScreen()) speak(CALL_SAY[lang][type], lang);
     setTimeout(() => el.remove(), 1400);
   }
 
