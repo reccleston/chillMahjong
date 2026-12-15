@@ -1,5 +1,7 @@
 // The people at the Jade Kettle tea house.
 
+import { spriteSVG } from './sprites.js';
+
 export const CAST = {
   you: { name: 'You', cn: '你', color: '#3b6e8f' },
   nainai: { name: 'Grandma', cn: '奶', color: '#a8322a' },
@@ -26,16 +28,24 @@ export const TABLES = {
   auntie: ['mei', 'fong', 'lan'],
 };
 
-/** Xiōngdì 兄弟, "bro": can join any table, in the seat across from you. */
+/** Xiōngdì 兄弟, "bro": can join any table, taking one of the three seats. */
 export const BRO = 'xiongdi';
-export function tableFor(level, bro) {
+
+/** The three opponents (right, across, left), in a fresh random order each new game. */
+export function tableFor(level, bro, rnd = Math.random) {
   const t = TABLES[level].slice();
-  if (bro) t[1] = BRO;
-  return t;
+  if (bro) t.splice(Math.floor(rnd() * 3), 1); // Bro takes a random regular's place
+  const seats = bro ? [...t, BRO] : t;
+  for (let i = seats.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [seats[i], seats[j]] = [seats[j], seats[i]];
+  }
+  return seats;
 }
 
 /** Things Xiōngdì shouts when he calls. */
 export const BRO_LINES = {
+  chill: ['Not feeling the pungs this hand, bro. Playing it smart.', 'Big brain mode, bro.', 'Runs this time. Don\'t get used to it.'],
   pung: ['碰! Let\'s gooo!', '碰! Bro, that\'s mine.', '碰! Pungs only, bro.', '碰! Three of a kind, baby!'],
   kong: ['槓! FOUR of them, bro!', '槓! Did you see that?!', '槓! Built different.'],
   chow: ['上... fine, one chow. Don\'t tell anyone.'],
@@ -46,5 +56,5 @@ export const BRO_LINES = {
 
 export function avatar(id, cls = '') {
   const c = CAST[id] || CAST.you;
-  return `<span class="avatar ${cls}" style="--av:${c.color}" aria-hidden="true">${c.cn}</span>`;
+  return `<span class="avatar px ${cls}" style="--av:${c.color}" title="${c.name} ${c.cn}" aria-hidden="true">${spriteSVG(id in CAST ? id : 'you', c.color)}</span>`;
 }

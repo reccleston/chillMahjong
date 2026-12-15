@@ -2,6 +2,32 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.8.0, shuffled seats, a smarter Bro, pixel portraits
+
+**What changed**
+- Seats: `tableFor(level, bro)` returns the opponents in a random order every new game. With Bro on he takes
+  a random regular's place, in any seat (18 possible tables). The Play page shows each seat (right, across,
+  left), a Shuffle seats button, and starts the game with exactly the order shown. Play again keeps the table.
+- Bro: `broMood(game, seat)` decides once per hand. With 3+ pairs (or 2 pairs half the time, 1 pair 15%) he
+  plays the old all-in pung style; otherwise 'broChill': Normal play with a small fondness for pairs, and he
+  still calls a pung that doesn't slow his hand. On his first discard of a chill hand he sometimes says so.
+- Portraits: new `js/sprites.js` builds 16×16 pixel portraits from layered maps (shared face and shoulders,
+  seven hair styles, extras such as glasses, beards, earrings, a jade hairpin, a cap, Bro's headband and gold
+  chain), adds an automatic dark outline, and caches the SVG. `avatar()` now shows the portrait in a rounded
+  tile of the character's colour instead of a Chinese letter (the name and letter are in the hover title).
+  Added to the service worker's SHELL.
+
+**Why**
+- The owner wanted different seat orders each game, to play against Bro without him always chasing pungs,
+  and tiny 16-bit characters.
+
+**Tested**
+- `node tools/sim.mjs 300 bro,normal,normal,normal`: no problems; Bro 78 wins / 67 dealt in vs Normal 68–80 /
+  52–56, so he's still about Normal strength. 4,000 shuffles with Bro on gave all 18 tables.
+- Browser: contact sheet of all 15 portraits (fixed glasses that read as a black bar and a white mustache that
+  looked like teeth); the setup page shuffles and the table matches it; portraits at desktop, 375×812,
+  844×390 and on the story page. No console errors.
+
 ## 2026-12-14: v0.7.2, Cantonese or Mandarin calls
 
 **What changed**

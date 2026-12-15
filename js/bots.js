@@ -4,8 +4,9 @@
 //   hard    plays efficiently and defends: throws safe tiles when someone looks close to winning.
 //   auntie  plays efficiently, aims for valuable hands (flushes, dragon and wind pungs)
 //           and defends: when someone looks close to winning she throws safe tiles.
-//   bro     Xiōngdì: about Normal strength, but loves pungs. He keeps pairs, calls every pung
-//           and kong that doesn't hurt his hand, chases All pungs, and hardly ever chows.
+//   bro     Xiōngdì: about Normal strength, and loves pungs. Each hand he looks at his tiles first: with
+//           plenty of pairs he goes all in on pungs (keeps pairs, calls every pung that doesn't hurt,
+//           hardly ever chows); otherwise he plays a normal hand, still happy to take a free pung.
 
 import { isHonor, isDragon, isWind, suitOf, rankOf, isTerminal } from './tiles.js';
 import { toCounts, shanten, usefulTiles } from './hand.js';
@@ -19,6 +20,20 @@ export const LEVELS = {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Xiōngdì's plan for this hand: 'pungs' (all in) or 'chill' (a normal hand). Decided once per hand. */
+export function broMood(game, seat) {
+  game._broMood ||= {};
+  const key = `${game.handNo}:${seat}`;
+  if (!game._broMood[key]) {
+    const pl = game.p[seat];
+    const c = toCounts(pl.hand);
+    const pairs = c.filter((x) => x >= 2).length + pl.melds.filter((m) => m.type !== 'chow').length;
+    const pungy = pairs >= 3 || (pairs === 2 && game.rnd() < 0.5) || (pairs === 1 && game.rnd() < 0.15);
+    game._broMood[key] = pungy ? 'pungs' : 'chill';
+  }
+  return game._broMood[key];
+}
 
 /** Value honors for this seat: dragons, own seat wind, round wind. */
 export function isValueHonor(game, seat, t) {
@@ -103,6 +118,7 @@ export function rateForBot(game, seat, level) {
       opps.forEach((o, i) => { if (threats[i] >= watch) risk += threats[i] * danger(game, seat, o, t, seen); });
       score -= risk * fold;
     }
+    if (level === 'broChill' && c[t] >= 2) score -= 2; // still a little fond of pairs
     if (level === 'bro') {
       // Pairs and triplets are the bro's whole plan; runs are what he throws.
       const pairs = c.filter((x) => x >= 2).length;
@@ -120,6 +136,7 @@ function pick(arr, rnd) { return arr[Math.floor(rnd() * arr.length)]; }
 
 export function botTurn(game, seat, opts, level) {
   const rnd = game.rnd;
+  if (level === 'bro' && broMood(game, seat) === 'chill') level = 'broChill';
   if (opts.win && opts.win.allowed) return { type: 'win' };
   const pl = game.p[seat];
   if (opts.kongs.length) {
@@ -133,7 +150,7 @@ export function botTurn(game, seat, opts, level) {
     return { type: 'discard', tile: pick(r.filter((x) => x.shanten === minS), rnd).tile };
   }
   const r = rateForBot(game, seat, level);
-  if (level === 'normal' && rnd() < 0.35) {
+  if ((level === 'normal' || level === 'broChill') && rnd() < 0.35) {
     // Normal sometimes settles for any discard that keeps it as close to ready, not the one with the most chances.
     const minS = Math.min(...r.map((x) => x.shanten));
     return { type: 'discard', tile: pick(r.filter((x) => x.shanten === minS), rnd).tile };
@@ -190,6 +207,7 @@ export function botClaim(game, seat, tile, o, level) {
   if (o.robbing) return { type: 'pass' };
   const pl = game.p[seat];
   const s0 = shanten(toCounts(pl.hand), pl.melds.length);
+  if (level === 'bro' && broMood(game, seat) === 'chill') level = 'broChill';
   if (level === 'easy') {
     if (o.kong && rnd() < 0.6) return { type: 'kong' };
     if (o.pung && rnd() < 0.55) return { type: 'pung' };
@@ -216,8 +234,9 @@ export function botClaim(game, seat, tile, o, level) {
     const s1 = shantenAfterCall(pl.hand, pl.melds, [tile, tile]);
     if (fanPathOK(game, seat, tile, 'pung')) {
       if (value && s1 <= s0) return { type: 'pung' };
+      if (level === 'broChill' && s1 <= s0) return { type: 'pung' }; // a free pung is still a pung
       if (s1 < s0) {
-        if (level === 'normal') return { type: 'pung' };
+        if (level === 'normal' || level === 'broChill') return { type: 'pung' };
         const offPlan = plan && plan.off <= 3 && tile < 27 && suitOf(tile) !== plan.suit;
         if (!offPlan) return { type: 'pung' };
       }
@@ -230,7 +249,7 @@ export function botClaim(game, seat, tile, o, level) {
       if (!best || s1 < best.s1) best = { ch, s1 };
     }
     if (best.s1 < s0 && fanPathOK(game, seat, tile, 'chow')) {
-      if (level === 'normal') return { type: 'chow', tiles: best.ch };
+      if (level === 'normal' || level === 'broChill') return { type: 'chow', tiles: best.ch };
       const offPlan = plan && plan.off <= 3 && suitOf(tile) !== plan.suit;
       if (!offPlan) return { type: 'chow', tiles: best.ch };
     }

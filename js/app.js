@@ -10,7 +10,7 @@ import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS, speak } from './vocab.js';
 import { topbar, seg, wireSegs, wireTooltips } from './ui.js';
 
-export const APP_VERSION = '0.7.2';
+export const APP_VERSION = '0.8.0';
 
 const app = document.getElementById('app');
 let cleanup = null;

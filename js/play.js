@@ -2,7 +2,7 @@
 
 import { tileHTML, tileName, shortName, WINDS, WIND_CN } from './tiles.js';
 import { Game } from './game.js';
-import { botController, LEVELS } from './bots.js';
+import { botController, LEVELS, broMood } from './bots.js';
 import { adviseTurn, adviseClaim, stepsText } from './coach.js';
 import { toCounts, shanten, winningTiles } from './hand.js';
 import { settings, setSetting, recordHand, markChapter } from './store.js';
@@ -71,19 +71,24 @@ export function mountPlay(root, { params }) {
       <p class="hint">You can always tap <b>Hint</b> during a game for a suggestion and the reason for it.</p>
     </section>
   </div>`;
-  const preview = () => {
+  let order = [];
+  const preview = (reshuffle = true) => {
     const lv = settings().level;
     const blurb = { easy: 'Relaxed players who make mistakes. Good for learning.', normal: 'Solid, efficient players.', hard: 'Sharp, fast players. They stop feeding you tiles when you look close to winning.', auntie: 'The tea house regulars. They chase big flush hands and spot your hand coming early.' }[lv];
     const bro = settings().bro;
-    root.querySelector('#tp').innerHTML = tableFor(lv, bro).map((id) => `<span class="tp-seat">${avatar(id)}<small>${CAST[id].name}</small></span>`).join('')
-      + `<p>${blurb}${bro ? ' <b>Xiōngdì</b> sits across from you: loud, loves a pung, and goes for All pungs every time.' : ''}</p>`;
+    if (reshuffle) order = tableFor(lv, bro);
+    const seatName = ['On your right', 'Across', 'On your left'];
+    root.querySelector('#tp').innerHTML = order.map((id, i) => `<span class="tp-seat">${avatar(id)}<small>${CAST[id].name}</small><em>${seatName[i]}</em></span>`).join('')
+      + `<div class="tp-shuffle"><button class="btn ghost sm" id="shuffle" type="button">🔀 Shuffle seats</button></div>`
+      + `<p>${blurb}${bro ? ' <b>Xiōngdì</b> takes one of the seats: loud and loves a pung. With a few pairs he goes all in on pungs; otherwise he plays it smart.' : ''} Seats are shuffled every new game.</p>`;
+    root.querySelector('#shuffle').onclick = () => preview();
   };
   preview();
   wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level' || k === 'bro') preview(); });
   root.querySelector('#start').onclick = () => {
     const st = settings();
     root.innerHTML = '';
-    startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: tableFor(st.level, st.bro) });
+    startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: order });
   };
   return () => live && live.suspend();
 }
@@ -154,7 +159,14 @@ function startGame(viewRoot, cfg) {
   game.on((type, d) => {
     if (V.dead) return;
     if (type === 'log') V.ticker = d.text;
-    if (type === 'discard') { clack(); V.sel = null; }
+    if (type === 'discard') {
+      clack(); V.sel = null;
+      // On his first discard of a hand, Bro sometimes says he isn't going for pungs this time.
+      if (d.seat === broSeat && V.broHand !== game.handNo) {
+        V.broHand = game.handNo;
+        if (broMood(game, broSeat) === 'chill' && Math.random() < 0.6) broSay('chill');
+      }
+    }
     if (type === 'claim') { banner(d.seat, d.type); clack(1.2); if (d.seat === broSeat) broSay(d.type); }
     if (type === 'kong') { banner(d.seat, 'kong'); if (d.seat === broSeat) broSay('kong'); }
     if (type === 'flower') { if (V.preDeal) V.heldFlowers.push(d.seat); else banner(d.seat, 'flower'); }

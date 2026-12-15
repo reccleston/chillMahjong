@@ -45,9 +45,14 @@ in Safari, then Share → Add to Home Screen.
 - **Tiles & Sets**: every tile by type; hover (computer) or tap (phone) for its name, Chinese name, pinyin,
   how many are in a set and how it's used. A Sets tab shows each set, some "not a set" examples and a whole
   winning hand.
-- **Xiōngdì 兄弟 ("bro")**: a friend you can bring to any table (Play → "Bring your bro"). He takes the
-  seat across from you, plays about as well as Normal, loves pungs (keeps pairs, calls every pung he can,
-  chases All pungs, rarely chows) and shouts about it in the table log.
+- **Xiōngdì 兄弟 ("bro")**: a friend you can bring to any table (Play → "Bring your bro"). He takes one of
+  the three seats in place of a regular, plays about as well as Normal, and shouts about it in the table log.
+  Each hand he sizes up his tiles: with a few pairs he goes all in on pungs (keeps pairs, calls every pung he
+  can, rarely chows); otherwise he plays a normal hand and still grabs a free pung.
+- **Seats**: the opponents sit in a fresh random order every new game (Play again keeps the same table).
+  The Play page shows who sits where, with a Shuffle seats button.
+- **Portraits**: every character has a tiny 16-bit style portrait, drawn as 16×16 pixel SVG in `js/sprites.js`
+  from layered pixel maps (face, hair style, extras like glasses, a jade hairpin or Bro's headband).
 - **Words & Sayings**: 39 classic terms in six groups (calls you say aloud, hands and shapes, at the table,
   scoring and famous wins, tile nicknames, sayings). Each has the Chinese, Mandarin pinyin, Cantonese, the
   literal meaning, when you'd use it, an animated example, and 🔊 buttons that use the device's Cantonese or
@@ -105,6 +110,7 @@ points per level.
 | `js/scoring.js` | Fan scoring and the fan table |
 | `js/game.js` | The engine: wall, deal, turns, claims, kongs, flowers, payment, rounds |
 | `js/bots.js` | Easy, Normal, Hard, Auntie and Xiōngdì bots |
+| `js/cast.js`, `js/sprites.js` | The characters, table seating, and their pixel portraits |
 | `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
 | `js/play.js` | The table screen |
 | `js/story.js`, `js/storydata.js` | Story mode runner and chapters (a puzzle with `autoNext: true` moves on by itself once solved) |
