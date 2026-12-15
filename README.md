@@ -24,6 +24,10 @@ in Safari, then Share → Add to Home Screen.
     that fades in and out, coloured by seat wind (東 East jade, 南 South red, 西 West silver, 北 North blue; the
     same colours mark the winds on the name cards). Each draw flies a tile from the wall to that player; yours
     turns face up as it lands.
+  - Player cards show each opponent's sets and bonus tiles at a readable size; hover or tap a bonus tile for its
+    name and whether it matches its owner's seat.
+  - Play again keeps the traditional deal: the dealer stays after a dealer win or a draw, otherwise the deal
+    passes to the player on the right. The final results say who deals next and why.
   - The wall: the tiles left to draw ring the centre as stacks of two, clockwise from the top left, shrinking as
     tiles are drawn; each draw flies out of its end.
   - Leaving and coming back: a game in progress is paused, not ended, when you go to another page (Rules and Words

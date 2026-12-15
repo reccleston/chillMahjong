@@ -26,7 +26,7 @@ export class Game {
     this.names = opts.names || ['You', 'Right', 'Across', 'Left'];
     this.rnd = opts.rnd || Math.random;
     this.scores = [0, 0, 0, 0];
-    this.dealer = 0;
+    this.dealer = opts.dealer || 0; // who deals first (a new game carries on from the last one)
     this.roundWind = 0;
     this.handNo = 0;
     this.listeners = [];

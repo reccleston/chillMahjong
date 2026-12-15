@@ -2,6 +2,27 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.7.1, bigger player cards; the deal carries over
+
+**What changed**
+- Opponent cards: tiles on them (sets, bonus tiles) are larger: 23px base (was 17), 20px on phones, up to 30px
+  on wide screens, 22px on sideways phones (was about 13). Bonus tiles now show at full size instead of 85%,
+  with slightly bigger avatars and padding. Hover or tap a bonus tile for its name, its number, and whether it
+  matches its owner's seat (worth 1 fan).
+- Play again: the new game starts with the dealer the engine already picked the traditional way (dealer stays
+  after a dealer win or a draw, otherwise passes to the right). `Game` takes `opts.dealer`. The final results
+  sheet says who deals next and why.
+- Sideways phones get the same tightened centre box as upright phones, so it stays square.
+
+**Why**
+- The owner couldn't make out opponents' bonus tiles, and wanted Play again to rotate the dealer traditionally
+  instead of always starting with them.
+
+**Tested**
+- Browser: bonus tiles 32×42px on desktop cards with a correct tooltip (Summer, number 2, on South's card:
+  "matches"). Two Play again rounds: you dealt, Master Chan won → Master Chan deals; Master Chan dealt, Miss Yip
+  won → Miss Yip deals; seat winds rotate with the deal. Cards at 375×812 and 844×390. No console errors.
+
 ## 2026-12-14: v0.7.0, resume a game; the wall
 
 **What changed**

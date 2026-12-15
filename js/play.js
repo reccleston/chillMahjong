@@ -7,7 +7,7 @@ import { adviseTurn, adviseClaim, stepsText } from './coach.js';
 import { toCounts, shanten, winningTiles } from './hand.js';
 import { settings, setSetting, recordHand, markChapter } from './store.js';
 import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
-import { topbar, seg, wireSegs, sleep } from './ui.js';
+import { topbar, seg, wireSegs, sleep, wireTooltips } from './ui.js';
 import { clack as clackRaw, chime as chimeRaw } from './sound.js';
 import { STORY_GAMES } from './storydata.js';
 import { fanCN, speak } from './vocab.js';
@@ -134,7 +134,7 @@ function startGame(viewRoot, cfg) {
     V.ticker = `Xiōngdì: "${lines[Math.floor(Math.random() * lines.length)]}"`;
   };
   const game = new Game({
-    minFan: cfg.minFan, length: cfg.length, controllers, names,
+    minFan: cfg.minFan, length: cfg.length, controllers, names, dealer: cfg.dealer || 0,
     hooks: { handStart: () => dealAnim(), handEnd: (res) => showHandEnd(res) },
   });
 
@@ -620,6 +620,18 @@ function startGame(viewRoot, cfg) {
     });
   }
 
+  function nextDealText() {
+    const r = game.lastResult || {};
+    const nd = game.dealer, who = nd === 0 ? 'You' : names[nd];
+    // Who dealt the last hand: the winner's seat wind tells us (East is the dealer).
+    const prev = r.drawGame || r.winner == null || r.seatWind == null ? nd : (r.winner - r.seatWind + 4) % 4;
+    const prevName = prev === 0 ? 'you' : names[prev];
+    const why = r.drawGame ? 'the last hand was a draw, so the dealer stays'
+      : prev === nd ? `${prev === 0 ? 'you' : names[nd]} won as dealer, so the deal stays`
+      : `${prevName} dealt and ${r.winner === 0 ? 'you' : names[r.winner]} won, so the deal passes to the right, the traditional way`;
+    return `<span class="cn">莊</span> Next dealer: <b>${who}</b> (${why}).`;
+  }
+
   function showMatchEnd() {
     if (V.dead || cfg.story) return;
     const order = [0, 1, 2, 3].sort((a, b) => game.scores[b] - game.scores[a]);
@@ -628,8 +640,11 @@ function startGame(viewRoot, cfg) {
       <h2>${['You came first!', 'Second place', 'Third place', 'Fourth place'][place]}</h2>
       <p class="sub">${game.handNo} hand${game.handNo === 1 ? '' : 's'} played against ${LEVELS[cfg.level].label} bots</p>
       ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
+      <p class="small next-deal">${nextDealText()}</p>
       <div class="row"><button class="btn primary" id="again">Play again</button><a class="btn ghost" href="#">Menu</a></div></div></div>`;
-    overlay.querySelector('#again').onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, cfg); };
+    // The deal carries on the traditional way: game.dealer already holds who deals next (the same dealer
+    // after a dealer win or a draw, otherwise the player on the right).
+    overlay.querySelector('#again').onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, { ...cfg, dealer: game.dealer }); };
   }
 
   // Story intro, then play.
@@ -659,6 +674,14 @@ function startGame(viewRoot, cfg) {
     V.paused = false;
     V.waiters.splice(0).forEach((r) => r());
   }
+  // Bonus tiles on the player cards say what they are on hover or tap.
+  const unTipFlowers = wireTooltips(root, '.flowers .tile[data-t]', (el) => {
+    const t = +el.dataset.t, n = ((t - 34) % 4) + 1, card = el.closest('.opp, .me');
+    const seat = card?.classList.contains('me') ? 0 : [1, 2, 3].find((s) => card?.classList.contains(`opp-${POS[s]}`));
+    const own = seat != null && game.p && game.seatWind(seat) === n - 1;
+    return `<b>${tileName(t)}</b><p class="tip-kind">Bonus tile, number ${n}</p><p>Set aside and replaced when drawn. Worth 1 fan to a player whose seat is ${WINDS[n - 1]} (number ${n}).${own ? ' <b>This one matches its owner\'s seat.</b>' : ''}</p>`;
+  });
+
   const handle = {
     cfg, over: false,
     suspend() { V.paused = true; },
@@ -674,6 +697,7 @@ function startGame(viewRoot, cfg) {
       unpause();
       game.abort();
       document.removeEventListener('keydown', onKey);
+      unTipFlowers();
       root.remove();
       if (live === handle) live = null;
     },
