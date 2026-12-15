@@ -2,6 +2,22 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-15: v0.11.1, wins play in full with Reduce Motion on
+
+**What changed**
+- The winner's fireworks, sparkles, pulsing gold border, 胡 banner and fan count-up now ignore Reduce Motion. The deal,
+  tile draws, dealing-in moment and everything else still respect it.
+- Fixed: with Reduce Motion on, call banners and action notes finished in 0.01 ms, so they were never seen. Calls and
+  notes now fade in and out without moving.
+- Fixed: the winner's glow shared a name with the Win button's glow and had changed it. The button has its own back.
+
+**Why**
+- The owner wants a win to feel really good on any phone.
+
+**Tested**
+- A win at 375×812 with the page's reduced-motion rules forced on: border, fireworks, banner, note and fan count-up all
+  run; no console errors. Not tested with the real setting on an iPhone.
+
 ## 2026-12-15: v0.11.0, 再来一轮！
 
 **What changed**

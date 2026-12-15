@@ -649,7 +649,7 @@ function startGame(viewRoot, cfg) {
   function runFanCounter() {
     const el = overlay.querySelector('.fan-count b');
     const n = +el.dataset.fan;
-    if (n < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (n < 1) return;
     let i = 0;
     el.textContent = 0;
     const t = setInterval(() => {

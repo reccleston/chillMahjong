@@ -5,7 +5,8 @@ const any = (a) => a[Math.floor(Math.random() * a.length)];
 
 /** layer: a positioned element covering the table. card: the winner's card. Runs for about two and a half seconds. */
 export function celebrate(layer, card) {
-  if (!layer || !card || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Plays in full even with Reduce Motion on: the owner wants every win to feel good.
+  if (!layer || !card) return;
   const L = layer.getBoundingClientRect(), c = card.getBoundingClientRect();
   const box = document.createElement('div');
   box.className = 'fireworks';

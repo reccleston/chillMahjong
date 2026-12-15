@@ -48,8 +48,8 @@ in Safari, then Share → Add to Home Screen.
     to win: 0, 1 or 3.
   - The board fills the space: discards and the wall are sized to the largest that fits the screen, and shrink only
     when a long hand or an open tip needs the room.
-  - A win lights up the winner's card with a pulsing gold border, golden fireworks and sparkles (just the border if
-    the device has Reduce Motion on).
+  - A win lights up the winner's card with a pulsing gold border, golden fireworks and sparkles. This always
+    plays in full, even with the device's Reduce Motion on; everything else in the game respects that setting.
   - Throwing the winning tile stops the game for a moment: your tile is shown large with 出銃, and the results
     open with a red "You handed … the win" box.
   - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.

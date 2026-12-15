@@ -688,15 +688,14 @@ body.labels .tile .lab {
 .opp .who .nm small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* the winner's card: gold border, fireworks and sparkles (js/fireworks.js) */
-.opp.winner, .me.winner { border-color: #ffd86b; background-color: rgba(84, 60, 14, 0.6); animation: winGlow 0.9s ease-in-out infinite alternate; }
-@keyframes winGlow { from { box-shadow: 0 0 0 2px #f0b93a, 0 0 12px 2px rgba(255, 200, 80, 0.45); } to { box-shadow: 0 0 0 3px #ffe08a, 0 0 30px 8px rgba(255, 200, 80, 0.75); } }
+.opp.winner, .me.winner { border-color: #ffd86b; background-color: rgba(84, 60, 14, 0.6); animation: winCard 0.9s ease-in-out infinite alternate; }
+@keyframes winCard { from { box-shadow: 0 0 0 2px #f0b93a, 0 0 12px 2px rgba(255, 200, 80, 0.45); } to { box-shadow: 0 0 0 3px #ffe08a, 0 0 30px 8px rgba(255, 200, 80, 0.75); } }
 .winner .who .nm b { color: #ffe08a; }
 .fireworks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .fireworks i { position: absolute; will-change: transform, opacity; }
 .fw-dot { width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px 2px var(--c); }
 .fw-flash { width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: radial-gradient(circle, #fffbe6, rgba(255, 216, 107, 0.6) 40%, transparent 70%); }
 .fw-star { width: 18px; height: 18px; margin: -9px; background: #fff3c4; clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
-@media (prefers-reduced-motion: reduce) { .opp.winner, .me.winner { animation: none; box-shadow: 0 0 0 3px #ffe08a; } }
 
 /* ------------------------------------------------------------ small screens */
 
@@ -712,4 +711,12 @@ body.labels .tile .lab {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* Wins always get the full show (fireworks run from js/fireworks.js). */
+  .opp.winner, .me.winner { animation: winCard 0.9s ease-in-out infinite alternate !important; }
+  .banner.t-win, .banner.t-zimo { animation: bannerPop 1.4s ease-out forwards !important; }
+  .fan-count > b.tick { animation: fanTick 0.24s ease-out !important; }
+  /* Other calls and the action notes fade without moving; at 0.01ms they'd never be seen. */
+  .banner { animation: stillFade 1.4s linear forwards !important; }
+  .act-note { animation: stillFade var(--life, 2600ms) linear forwards !important; }
 }
+@keyframes stillFade { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
