@@ -14,6 +14,7 @@ import { callOut, loadCalls } from './calls.js';
 import { celebrate } from './fireworks.js';
 import { fitBoard } from './boardfit.js';
 import { STORY_GAMES } from './storydata.js';
+import { currentRoom, leaveRoom, watchRoom, startRound, seatControllers, shareGame, guestsReady, LIMIT, RESULT_MS } from './room.js';
 import { fanCN, primeSpeech } from './vocab.js';
 
 const POS = ['me', 'right', 'top', 'left'];
@@ -22,26 +23,39 @@ const CALL_EN = { pung: 'Pung!', chow: 'Chow!', kong: 'Kong!', win: 'Hu! Win', z
 
 // The game in progress, kept (paused) while the player looks at other pages.
 let live = null;
+// Leaving the room, from any page, ends its game.
+watchRoom(() => { if (live?.cfg.online && !currentRoom()) live.destroy(); });
 
 /** Where to send the player to pick their game back up, or null if there's none. */
 export function resumeHash() {
   if (!live || live.over) return null;
+  if (live.cfg.online) return `#play?online=${live.cfg.round}`;
   if (live.cfg.climb != null) return '#play?climb=1';
   return live.cfg.story ? `#play?story=${live.cfg.story}` : '#play';
 }
 export function liveGameInfo() {
   if (!live || live.over) return null;
-  return { story: live.cfg.story || null, climb: live.cfg.climb ?? null, level: live.cfg.level, hash: resumeHash() };
+  return { story: live.cfg.story || null, climb: live.cfg.climb ?? null, online: !!live.cfg.online, level: live.cfg.level, hash: resumeHash() };
 }
 
 /** Drop a climb table that's in progress (the player is starting the climb over). */
 export function endClimbGame() { if (live && live.cfg.climb != null) live.destroy(); }
 
 export function mountPlay(root, { params }) {
+  if (params.online) {
+    const r = currentRoom(), round = +params.online;
+    if (live && live.cfg.online && live.cfg.round === round) live.attach(root);
+    else if (r?.startCfg?.round === round && r.phase === 'playing') {
+      if (live) live.destroy();
+      startGame(root, r.startCfg);
+    } else { location.replace('#online'); return null; }
+    return () => live && live.suspend();
+  }
   if (params.climb) {
     if (!(live && !live.over && !live.settled && live.cfg.climb != null)) {
       const cfg = climbGame();
       if (!cfg) { location.replace('#climb'); return null; }
+      leaveRoom(); // sitting down at another table means leaving your friends'
       if (live) live.destroy();
       startGame(root, cfg);
     } else live.attach(root);
@@ -54,6 +68,7 @@ export function mountPlay(root, { params }) {
   }
   if (live) live.destroy(); // a different story game: the old one ends
   if (want) {
+    leaveRoom();
     const sg = STORY_GAMES[want];
     startGame(root, {
       level: sg.level, speed: settings().speed, length: 'one', minFan: 0, coach: sg.coach,
@@ -97,6 +112,7 @@ export function mountPlay(root, { params }) {
   wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level') preview(false); if (k === 'length') markLength(root, v); });
   root.querySelector('#start').onclick = () => {
     const st = settings();
+    leaveRoom();
     root.innerHTML = '';
     startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: order });
   };
@@ -112,10 +128,10 @@ function startGame(viewRoot, cfg) {
   const onScreen = () => !V.dead && !document.hidden && root.isConnected && /^#play/.test(location.hash || '#play');
   const clack = (n) => { if (onScreen()) clackRaw(n); };
   const chime = (n) => { if (onScreen()) chimeRaw(n); };
-  const cast = ['you', ...cfg.cast];
-  const names = cast.map((id, i) => (i === 0 ? 'You' : CAST[id].name));
+  const cast = [cfg.me || 'you', ...cfg.cast];
+  const names = cast.map((id, i) => (i === 0 ? 'You' : cfg.names?.[i] || CAST[id].name));
   const V = {
-    speed: cfg.speed, coach: cfg.coach, sel: null, turn: null, claim: null,
+    speed: cfg.speed || 'normal', coach: cfg.coach ?? settings().coach, sel: null, turn: null, claim: null,
     advice: null, ticker: '', menu: false, modal: null, dead: false,
     preDeal: true, heldFlowers: [], // flowers swapped during the deal wait until it has played
     paused: false, waiters: [],
@@ -126,7 +142,7 @@ function startGame(viewRoot, cfg) {
   const autoTips = () => V.coach && !V.tipsHidden;
   if (settings().voice) {
     if (settings().voiceLang === 'yue') document.addEventListener('click', primeSpeech, { once: true });
-    else loadCalls([settings().myVoice, ...cfg.cast]); // ready before the first call
+    else loadCalls([cfg.online ? cast[0] : settings().myVoice, ...cfg.cast]); // ready before the first call
   }
   const human = {
     decideTurn(game, seat, opts) {
@@ -153,17 +169,50 @@ function startGame(viewRoot, cfg) {
     async decideTurn(...a) { await gate(); const r = await c.decideTurn(...a); await gate(); return r; },
     async decideClaim(...a) { await gate(); const r = await c.decideClaim(...a); await gate(); return r; },
   });
-  const controllers = [human, ...cfg.cast.map((id, i) => gated(botController(id === BRO ? 'bro' : cfg.levels?.[i] || cfg.level, () => V.speed)))];
-  const broSeat = cfg.cast.indexOf(BRO) + 1; // 0 when he isn't playing
+  // Online, nobody can keep the table waiting for ever: run out of time and the game plays it safe for you.
+  const timed = {
+    decideTurn: (g, s, opts) => beat(human.decideTurn(g, s, opts), LIMIT.turn, opts.win?.allowed ? { type: 'win' } : { type: 'discard', tile: -1 }),
+    decideClaim: (g, s, t, o, from) => beat(human.decideClaim(g, s, t, o, from), LIMIT.claim, { type: o.win ? 'win' : 'pass' }),
+  };
+  function beat(answer, secs, late) {
+    startClock(secs);
+    return new Promise((res) => {
+      const t = setTimeout(() => { cancelAsk(); res(late); }, secs * 1000);
+      answer.then((a) => { clearTimeout(t); res(a); });
+    });
+  }
+  function startClock(secs) { V.clock = { secs, from: Date.now() }; render(); }
+  function cancelAsk() { V.turn = null; V.claim = null; V.advice = null; V.sel = null; render(); }
+  const clockHTML = () => (V.clock && (V.turn || V.claim) ? `<div class="clock" aria-hidden="true"><i style="animation-duration:${V.clock.secs}s;animation-delay:-${((Date.now() - V.clock.from) / 1000).toFixed(2)}s"></i></div>` : '');
+
+  const controllers = cfg.online === 'host' ? [timed, ...seatControllers(() => V.speed)] : cfg.online ? [] : [human, ...cfg.cast.map((id, i) => gated(botController(id === BRO ? 'bro' : cfg.levels?.[i] || cfg.level, () => V.speed)))];
+  const broSeat = cfg.online ? 0 : cfg.cast.indexOf(BRO) + 1; // 0 when he isn't playing
   const broSay = (kind) => {
     if (!broSeat) return;
     const lines = BRO_LINES[kind];
     V.ticker = `Xiōngdì: "${lines[Math.floor(Math.random() * lines.length)]}"`;
   };
-  const game = new Game({
-    minFan: cfg.minFan, length: cfg.length, controllers, names, dealer: cfg.dealer || 0, resume: cfg.resume,
-    hooks: { handStart: () => dealAnim(), handEnd: (res) => showHandEnd(res) },
+  const game = cfg.remote || new Game({
+    minFan: cfg.minFan, length: cfg.length, controllers, names: cfg.names || names, dealer: cfg.dealer || 0, resume: cfg.resume,
+    hooks: { handStart: () => dealAnim(), handEnd: (res) => (cfg.online ? Promise.all([showHandEnd(res), guestsReady()]) : showHandEnd(res)) },
   });
+  if (cfg.remote) {
+    game.bind({
+      handStart: () => dealAnim(), handEnd: (res) => showHandEnd(res), closeResult: () => V.closeResult(),
+      ask(m) {
+        const a = m.kind === 'turn' ? human.decideTurn(game, 0, m.opts) : human.decideClaim(game, 0, m.tile, m.o, m.from);
+        startClock(m.limit);
+        return a;
+      },
+      cancel: cancelAsk,
+      hostGone(why) {
+        const w = overlay.querySelector('#wait');
+        if (w) { w.textContent = why; return; }
+        handle.over = true; cancelAsk();
+        overlay.innerHTML = `<div class="modal"><div class="sheet small"><h2>The table has closed</h2><p>${why}</p><div class="row"><a class="btn primary" href="#online">Play online again</a><a class="btn ghost" href="#">Menu</a></div></div></div>`;
+      },
+    });
+  }
 
   root.innerHTML = `<div class="table-wrap">
     <div class="table" id="table"></div>
@@ -174,8 +223,11 @@ function startGame(viewRoot, cfg) {
   const fxEl = root.querySelector('#fx');
   const overlay = root.querySelector('#overlay');
 
+  V.closeResult = () => { V.skipResult = true; };
   game.on((type, d) => {
     if (V.dead) return;
+    if (type === 'handStart') V.skipResult = false;
+    if (type === 'sync') { Object.assign(V, { preDeal: false, heldFlowers: [], winner: null, fatal: false, skipResult: false }); render(); } // back after a dropout
     if (type === 'log') V.ticker = d.text;
     if (type === 'discard') {
       clack(); V.sel = null;
@@ -355,7 +407,7 @@ function startGame(viewRoot, cfg) {
     el.className = `banner b-${POS[seat]} t-${type}`;
     el.innerHTML = `${CALL_CN[type] || ''}<small>${CALL_EN[type] || type}</small>`;
     fxEl.appendChild(el);
-    if (settings().voice && onScreen()) callOut(seat === 0 ? settings().myVoice : cast[seat], type);
+    if (settings().voice && onScreen()) callOut(seat === 0 && !cfg.online ? settings().myVoice : cast[seat], type);
     setTimeout(() => el.remove(), 1400);
   }
 
@@ -456,7 +508,7 @@ function startGame(viewRoot, cfg) {
     const too = o.winTooLow ? `<p class="small">This tile completes your hand, but it's only ${o.winTooLow.fan} fan (the table needs ${game.opts.minFan}).</p>` : '';
     return `<div class="claim-panel" role="dialog" aria-label="Claim the discard">
       <div class="cp-head">${tileHTML(tile)}<div><b>${names[from]}</b> discarded <b>${tileName(tile)}</b>${o.robbing ? ' to make a kong' : ''}.<br><small>${o.robbing ? 'You can rob the kong and win!' : 'Do you want it?'}</small></div><button class="btn ghost sm" data-claim="hint">${V.advice ? 'Hide hint' : 'Hint'}</button></div>
-      ${too}<div class="cp-btns">${b.join('')}</div>${V.advice ? `<div class="coach in-claim">${avatar('nainai')}<div class="coach-text"><b>Grandma says</b><p>${V.advice.text}</p></div></div>` : ''}</div>`;
+      ${too}<div class="cp-btns">${b.join('')}</div>${V.advice ? `<div class="coach in-claim">${avatar('nainai')}<div class="coach-text"><b>Grandma says</b><p>${V.advice.text}</p></div></div>` : ''}${clockHTML()}</div>`;
   }
 
   function coachHTML() {
@@ -494,13 +546,13 @@ function startGame(viewRoot, cfg) {
       </div>
       <div class="me ${game.turn === 0 && V.winner == null ? 'active' : ''} ${V.winner === 0 ? 'winner' : ''}">
         <div class="me-row">
-          <div class="who">${avatar('you')}<div class="nm"><b>You</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
+          <div class="who">${avatar(cast[0])}<div class="nm"><b>You</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
           <div class="my-melds">${me.melds.map((m) => meldHTML(m, false)).join('')}${flowersHTML(me.flowers)}</div>
           <div class="status">${statusHTML()}</div>
         </div>
         ${coachHTML()}
         <div class="hand ${V.turn ? 'my-turn' : ''}">${myHandHTML()}</div>
-        <div class="actions">${actionsHTML()}</div>
+        <div class="actions">${actionsHTML()}</div>${V.turn ? clockHTML() : ''}
       </div>
       ${claimHTML()}`;
     sizeBoard();
@@ -587,15 +639,15 @@ function startGame(viewRoot, cfg) {
   // ----------------------------------------------------------- overlays
 
   function showMenu() {
-    V.paused = true;
+    V.paused = !cfg.online; // friends can't be paused
     overlay.innerHTML = `<div class="modal"><div class="sheet small">
-      <h2>Paused</h2>
-      <label>Bot speed</label>
-      ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], V.speed)}
+      <h2>${cfg.online ? 'Table menu' : 'Paused'}</h2>
+      ${cfg.online ? `<p class="small">The game carries on while this is open.${cfg.online === 'host' ? ' You\'re the host, so leaving ends it for everyone.' : ' If you leave, a bot plays your seat.'}</p>` : `<label>Bot speed</label>
+      ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], V.speed)}`}
       <label>Coach tips every turn</label>
       ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], V.coach)}
       <div class="row">
-        <button class="btn primary" data-m="resume">Resume</button>
+        <button class="btn primary" data-m="resume">${cfg.online ? 'Back to the game' : 'Resume'}</button>
         <a class="btn ghost" href="#rules?from=play">Rules</a>
         <a class="btn ghost" href="#words?from=play">Words</a>
         <button class="btn ghost" data-m="quit">Leave table</button>
@@ -610,7 +662,7 @@ function startGame(viewRoot, cfg) {
       if (autoTips() && V.turn && !V.advice) V.advice = adviseTurn(game, 0, V.turn.opts);
       render();
     };
-    overlay.querySelector('[data-m=quit]').onclick = () => { handle.destroy(); location.hash = cfg.story ? '#story' : stage ? '#climb' : '#'; };
+    overlay.querySelector('[data-m=quit]').onclick = () => { if (cfg.online) leaveRoom(); handle.destroy(); location.hash = cfg.online ? '#online' : cfg.story ? '#story' : stage ? '#climb' : '#'; };
   }
 
   function handTilesHTML(res) {
@@ -699,8 +751,12 @@ function startGame(viewRoot, cfg) {
       else await sleep(2500);
     }
     V.fatal = false;
-    if (V.dead) return;
+    if (V.dead || V.skipResult) return;
     return new Promise((resolve) => {
+      if (cfg.online) {
+        const t = setTimeout(() => V.closeResult(), RESULT_MS);
+        V.closeResult = () => { clearTimeout(t); V.closeResult = () => { V.skipResult = true; }; overlay.innerHTML = ''; V.ticker = 'Waiting for the others…'; render(); resolve(); };
+      }
       let html;
       const sg = cfg.storyGame;
       if (res.drawGame) {
@@ -734,6 +790,7 @@ function startGame(viewRoot, cfg) {
       runFanCounter();
       overlay.querySelector('#next').onclick = () => {
         overlay.innerHTML = '';
+        if (cfg.online) { V.closeResult(); return; }
         if (sg) { handle.over = true; location.hash = `#story/${cfg.story}?done=1`; return; }
         resolve();
       };
@@ -789,13 +846,20 @@ function startGame(viewRoot, cfg) {
     const place = order.indexOf(0);
     overlay.innerHTML = `<div class="modal"><div class="sheet">
       <h2>${['You came first!', 'Second place', 'Third place', 'Fourth place'][place]}</h2>
-      <p class="sub">${game.handNo} hand${game.handNo === 1 ? '' : 's'} played against ${LEVELS[cfg.level].label} bots</p>
+      <p class="sub">${game.handNo} hand${game.handNo === 1 ? '' : 's'} ${cfg.online ? `with ${names.slice(1).join(', ')}` : `played against ${LEVELS[cfg.level].label} bots`}</p>
       ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
       ${tallyHTML()}
       <p class="small next-deal">${nextDealText()}</p>
       ${dareHTML()}
-      <div class="row"><button class="btn primary" id="again">Play again</button><a class="btn ghost" href="#">Menu</a></div></div></div>`;
+      ${cfg.online === 'guest' ? `<p class="small next-deal" id="wait">Waiting for ${cfg.host} to start the next game…</p>` : ''}
+      <div class="row">${cfg.online === 'guest' ? '' : '<button class="btn primary" id="again">Play again</button>'}${cfg.online ? '<a class="btn ghost" href="#online">Room</a><button class="btn ghost" id="leave">Leave</button>' : '<a class="btn ghost" href="#">Menu</a>'}</div></div></div>`;
     dare();
+    if (cfg.online) {
+      overlay.querySelector('#leave').onclick = () => { leaveRoom(); handle.destroy(); location.hash = '#online'; };
+      const go = overlay.querySelector('#again');
+      if (go) go.onclick = () => startRound({ dealer: game.dealer });
+      return;
+    }
     // The deal carries on the traditional way: game.dealer already holds who deals next (the same dealer
     // after a dealer win or a draw, otherwise the player on the right).
     overlay.querySelector('#again').onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, { ...cfg, dealer: game.dealer }); };
@@ -810,6 +874,8 @@ function startGame(viewRoot, cfg) {
         overlay.querySelector('#go').onclick = () => { overlay.innerHTML = ''; r(); };
       });
     }
+    if (cfg.online) currentRoom().onNews = (seat, text) => { if (!V.dead && game.p) noteHTML(seat, text); };
+    if (cfg.online === 'host') shareGame(game);
     await sleep(50);
     await game.playMatch();
     handle.over = true;
@@ -839,7 +905,7 @@ function startGame(viewRoot, cfg) {
 
   const handle = {
     cfg, over: false,
-    suspend() { V.paused = true; },
+    suspend() { V.paused = !cfg.online; },
     attach(viewRoot) {
       viewRoot.appendChild(root);
       // Coming back from Rules or Words: close the pause menu and carry on.

@@ -2,6 +2,33 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-15: v0.13.0, play online with friends
+
+**What changed**
+- Play with friends: host a room, share a 5-character code or link, and up to three friends take seats. Bots fill the
+  rest. New files `js/net.js`, `js/room.js`, `js/onlinepage.js`; `js/play.js` now runs solo, host and guest tables.
+
+**Why**
+- The owner wanted online multiplayer as simple as a friend's set game: one code, no accounts, no server of our own.
+
+**Decisions and findings**
+- Same idea as that game (a public relay for the introduction, then a direct WebRTC link), written from scratch because
+  its code has no licence. It links two players; here every guest links to the host, who runs the real engine.
+- Guests never receive other players' tiles. Introductions are encrypted with a key made from the room code.
+- Time limits and bot stand-ins, so one person can't freeze the table.
+- No voice chat yet. No TURN relay (it needs a paid or run server), so some strict networks can't connect.
+
+**Tested**
+- Tabs of one browser on one computer: a whole East round with three players and a bot. Both guests' results matched the
+  host's, and neither was sent another player's tiles.
+- Reload mid-hand (back at the table), a guest leaving and three dropping at once (bots took over), running out of time on
+  a turn, Play again with a new friend, the host leaving, a fifth person (refused), joining mid-game (refused), junk
+  messages and HTML in names.
+- One room through the real ntfy.sh relay: joined in about half a second.
+- 375x812 (pages), 844x390 and the desktop pane. Solo play still works. `tools/sim.mjs`: no problems.
+- Found and fixed: a blank page after the host closed the room.
+- Not tested: real phones, two different networks, or a wrong code's error message after the search runs out.
+
 ## 2026-12-15: v0.12.0, hints plan for the minimum fan, and iPhone sound
 
 **What changed**

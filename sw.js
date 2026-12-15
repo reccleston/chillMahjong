@@ -1,11 +1,11 @@
 // Offline cache for chillMahjong. Bump VERSION with APP_VERSION in js/app.js.
-const VERSION = '0.12.0';
+const VERSION = '0.13.0';
 const CACHE = `chillmahjong-${VERSION}`;
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/sound.js', 'js/tiles.js', 'js/hand.js', 'js/scoring.js',
   'js/game.js', 'js/bots.js', 'js/coach.js', 'js/cast.js', 'js/play.js', 'js/stage.js', 'js/rulespage.js',
-  'js/gallery.js', 'js/story.js', 'js/storydata.js', 'js/vocab.js', 'js/vocabpage.js', 'js/sprites.js', 'js/climb.js', 'js/climbpage.js', 'js/boardfit.js', 'js/fireworks.js', 'js/fanplan.js', 'js/calls.js', 'js/callclips.js',
+  'js/gallery.js', 'js/story.js', 'js/storydata.js', 'js/vocab.js', 'js/vocabpage.js', 'js/sprites.js', 'js/climb.js', 'js/climbpage.js', 'js/boardfit.js', 'js/fireworks.js', 'js/fanplan.js', 'js/net.js', 'js/room.js', 'js/onlinepage.js', 'js/calls.js', 'js/callclips.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['lily', 'tao', 'kai', 'bao', 'wen', 'ho', 'chan', 'yip', 'ng', 'mei', 'fong', 'lan', 'xiongdi', 'girl', 'boy'].map((w) => `audio/calls/${w}.m4a`),
 ];

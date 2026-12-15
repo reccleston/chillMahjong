@@ -59,6 +59,21 @@ in Safari, then Share → Add to Home Screen.
     to the minimum and advise against calls that would leave the hand too cheap to win.
   - Coach tips every turn can be switched on. The × on a tip, or **Hide hint**, puts tips away for the rest of
     the game; **Hint** brings them back.
+- **Play with friends** (online, 2 to 4 people): one person hosts a room and shares its 5-character code or invite link;
+  up to three friends join, and bots fill any empty chairs.
+  - The host picks the game length, minimum fan and bot level. Everyone picks a name, and a character whose portrait
+    and voice the others see and hear.
+  - The game runs on the host's device, so the host has to keep it open. Guests are only sent their own tiles, plus a
+    count of everyone else's. The host's own browser does hold every hand, so play with people you trust.
+  - 60 seconds for a turn, 25 to claim a discard. Out of time, a winning hand is declared, otherwise the game throws the
+    drawn tile or passes. Online games can't be paused.
+  - Lose the connection and the game reconnects by itself, even after a reload; a bot plays the seat after 10 seconds
+    away. If the host leaves, the game ends for everyone.
+  - How it connects: browsers talk directly to the host over WebRTC. To find each other they swap a few messages,
+    encrypted with a key made from the code, through the free relay [ntfy.sh](https://ntfy.sh), and use Google's and
+    Cloudflare's public STUN servers. There's no relay for the game itself, so some strict networks won't connect.
+    People in a room could work out each other's internet address.
+  - It needs an https page (or localhost). For testing, `?signal=local` finds rooms between tabs of one browser.
 - **Rules**: each key rule with a looping animation (the tiles, setup, a turn, chow, pung, kong, the winning
   hand, claim priority, flowers, payment, winds and the dealer, special hands, draw game) and the fan table.
 - **Tiles & Sets**: every tile by type; hover (computer) or tap (phone) for its name, Chinese name, pinyin,
@@ -139,6 +154,9 @@ points per level.
 | `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
 | `js/fanplan.js` | What a hand could realistically score, for hints on minimum-fan tables |
 | `js/play.js` | The table screen |
+| `js/net.js` | Online: room codes, finding each other, the direct connections |
+| `js/room.js` | Online: who's in the room, the host's game shared with guests, time limits, dropouts |
+| `js/onlinepage.js` | The Play with friends page and the room |
 | `js/boardfit.js` | Works out the largest discard tiles and wall that fit |
 | `js/fireworks.js` | The winner's golden fireworks and sparkles |
 | `js/calls.js`, `js/callclips.js`, `audio/calls/` | Spoken calls: who says what, where each call sits in a sound file, and the files |

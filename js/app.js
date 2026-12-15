@@ -7,13 +7,14 @@ import { mountRules } from './rulespage.js';
 import { mountTiles } from './gallery.js';
 import { mountStory } from './story.js';
 import { mountClimb } from './climbpage.js';
+import { mountOnline } from './onlinepage.js';
 import { CLIMB } from './climb.js';
 import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.12.0';
+export const APP_VERSION = '0.13.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -23,6 +24,7 @@ const VIEWS = {
   play: mountPlay,
   story: mountStory,
   climb: mountClimb,
+  online: mountOnline,
   rules: mountRules,
   tiles: mountTiles,
   words: mountWords,
@@ -61,10 +63,11 @@ function mountMenu(root) {
       <div class="brand-tiles">${[31, 27, 9, 22, 32].map((t) => tileHTML(t)).join('')}</div>
     </div>
     <nav class="menu-cards">
-      ${(() => { const g = liveGameInfo(); return g ? `<a class="card big resume" href="${g.hash}"><span class="ic">續</span><b>Resume your game</b><small>${g.climb != null ? `Table ${g.climb + 1} of the climb` : g.story ? 'Your table with Grandma' : 'Your hand is waiting, just as you left it'}</small></a>` : ''; })()}
+      ${(() => { const g = liveGameInfo(); return g ? `<a class="card big resume" href="${g.hash}"><span class="ic">續</span><b>Resume your game</b><small>${g.online ? 'Your friends are at the table' : g.climb != null ? `Table ${g.climb + 1} of the climb` : g.story ? 'Your table with Grandma' : 'Your hand is waiting, just as you left it'}</small></a>` : ''; })()}
       <a class="card big" href="#story"><span class="ic">茶</span><b>Learn with Grandma</b><small>Nine short lessons: start here if you're new</small></a>
       <a class="card big" href="#climb"><span class="ic">登</span><b>The Climb</b><small>${climb().done ? 'You bested the aunties!' : climb().length ? `Story mode: you're at table ${climb().table + 1} of ${CLIMB.length}` : 'Story mode: beat nine tables to reach the aunties'}</small></a>
       <a class="card big" href="#play"><span class="ic">胡</span><b>Play</b><small>Against bots: Easy, Normal, Hard or Auntie</small></a>
+      <a class="card big" href="#online"><span class="ic">友</span><b>Play with friends</b><small>Online for 2 to 4: host a room and share the code</small></a>
       <a class="card" href="#rules"><span class="ic">規</span><b>Rules</b><small>How it all works, with animations</small></a>
       <a class="card" href="#tiles"><span class="ic">牌</span><b>Tiles &amp; Sets</b><small>Every tile, and the sets they make</small></a>
       <a class="card" href="#words"><span class="ic">詞</span><b>Words &amp; Sayings</b><small>碰, 吃, 槓, 胡 and more, animated</small></a>
@@ -157,6 +160,13 @@ new MutationObserver(() => {
 }).observe(app, { childList: true, subtree: true });
 wireTooltips(document.body, '.term', (el) => termTip(el.dataset.term), { key: (el) => el.dataset.term, onOpenClick: (el) => openWordCard(el.dataset.term) });
 window.addEventListener('hashchange', route);
+// An invite link (?join=CODE) opens the online page with the code filled in.
+const invite = new URLSearchParams(location.search);
+if (invite.get('join')) {
+  const code = invite.get('join');
+  invite.delete('join');
+  history.replaceState(null, '', `${location.pathname}${invite.size ? `?${invite}` : ''}#online?join=${encodeURIComponent(code)}`);
+}
 route();
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
