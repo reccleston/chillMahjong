@@ -2,6 +2,23 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.8.1, random opponents from the whole cast
+
+**What changed**
+- `tableFor()` now picks three different opponents at random from all 13 characters (`OPPONENTS` in
+  `js/cast.js`), Xiōngdì included, instead of a fixed trio per difficulty. The difficulty only sets how they
+  play; Xiōngdì keeps his own style. The per-difficulty `TABLES` and the "Bring your bro" toggle are gone.
+- Play page: the difficulty blurbs describe how everyone plays; changing difficulty keeps the same people;
+  the button is now "Different players".
+
+**Why**
+- The owner wanted random opponents each game, with Bro only sometimes at the table.
+
+**Tested**
+- 13,000 draws: each character appears in about 23% of games (2,901–3,085 each), never twice at one table.
+- Browser: no bro toggle; changing difficulty keeps the players; 30 presses showed all 13; the table matches
+  the preview. No console errors.
+
 ## 2026-12-14: v0.8.0, shuffled seats, a smarter Bro, pixel portraits
 
 **What changed**

@@ -20,27 +20,20 @@ export const CAST = {
   xiongdi: { name: 'Xiōngdì', cn: '兄', color: '#c0392b' },
 };
 
-/** Opponents for each difficulty, seated right, across, left. */
-export const TABLES = {
-  easy: ['lily', 'tao', 'kai'],
-  normal: ['bao', 'wen', 'ho'],
-  hard: ['chan', 'yip', 'ng'],
-  auntie: ['mei', 'fong', 'lan'],
-};
-
-/** Xiōngdì 兄弟, "bro": can join any table, taking one of the three seats. */
+/** Xiōngdì 兄弟, "bro": plays his own pung-loving way, whatever the difficulty. */
 export const BRO = 'xiongdi';
 
-/** The three opponents (right, across, left), in a fresh random order each new game. */
-export function tableFor(level, bro, rnd = Math.random) {
-  const t = TABLES[level].slice();
-  if (bro) t.splice(Math.floor(rnd() * 3), 1); // Bro takes a random regular's place
-  const seats = bro ? [...t, BRO] : t;
-  for (let i = seats.length - 1; i > 0; i--) {
+/** Everyone who can sit down against you. The difficulty decides how well they play. */
+export const OPPONENTS = ['lily', 'tao', 'kai', 'bao', 'wen', 'ho', 'chan', 'yip', 'ng', 'mei', 'fong', 'lan', BRO];
+
+/** Three different opponents (right, across, left), picked at random for each new game. */
+export function tableFor(rnd = Math.random) {
+  const pool = OPPONENTS.slice();
+  for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
-    [seats[i], seats[j]] = [seats[j], seats[i]];
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return seats;
+  return pool.slice(0, 3);
 }
 
 /** Things Xiōngdì shouts when he calls. */

@@ -45,12 +45,13 @@ in Safari, then Share → Add to Home Screen.
 - **Tiles & Sets**: every tile by type; hover (computer) or tap (phone) for its name, Chinese name, pinyin,
   how many are in a set and how it's used. A Sets tab shows each set, some "not a set" examples and a whole
   winning hand.
-- **Xiōngdì 兄弟 ("bro")**: a friend you can bring to any table (Play → "Bring your bro"). He takes one of
-  the three seats in place of a regular, plays about as well as Normal, and shouts about it in the table log.
-  Each hand he sizes up his tiles: with a few pairs he goes all in on pungs (keeps pairs, calls every pung he
-  can, rarely chows); otherwise he plays a normal hand and still grabs a free pung.
-- **Seats**: the opponents sit in a fresh random order every new game (Play again keeps the same table).
-  The Play page shows who sits where, with a Shuffle seats button.
+- **Opponents**: every new game, three of the 13 characters sit down at random (Lily, Tao, Kai, Bao, Wen, Ho,
+  Chan, Yip, Ng, the three aunties and Xiōngdì). The difficulty decides how well they all play. The Play page
+  shows who sits where, with a Different players button; Play again keeps the same table.
+- **Xiōngdì 兄弟 ("bro")**: turns up in about one game in four and plays his own way at any difficulty, about as
+  well as Normal, shouting about it in the table log. Each hand he sizes up his tiles: with a few pairs he goes
+  all in on pungs (keeps pairs, calls every pung he can, rarely chows); otherwise he plays a normal hand and
+  still grabs a free pung.
 - **Portraits**: every character has a tiny 16-bit style portrait, drawn as 16×16 pixel SVG in `js/sprites.js`
   from layered pixel maps (face, hair style, extras like glasses, a jade hairpin or Bro's headband).
 - **Words & Sayings**: 39 classic terms in six groups (calls you say aloud, hands and shapes, at the table,

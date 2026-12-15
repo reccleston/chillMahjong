@@ -57,8 +57,6 @@ export function mountPlay(root, { params }) {
       <h2>Who's at the table?</h2>
       ${seg('level', [{ v: 'easy', label: 'Easy' }, { v: 'normal', label: 'Normal' }, { v: 'hard', label: 'Hard' }, { v: 'auntie', label: 'Auntie', sub: 'hardest' }], s.level)}
       <div class="table-preview" id="tp"></div>
-      <label>Bring your bro, Xiōngdì 兄弟</label>
-      ${seg('bro', [{ v: true, label: 'Yes' }, { v: false, label: 'No' }], s.bro)}
       <label>Bot speed</label>
       ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], s.speed)}
       <label>Game length</label>
@@ -74,17 +72,17 @@ export function mountPlay(root, { params }) {
   let order = [];
   const preview = (reshuffle = true) => {
     const lv = settings().level;
-    const blurb = { easy: 'Relaxed players who make mistakes. Good for learning.', normal: 'Solid, efficient players.', hard: 'Sharp, fast players. They stop feeding you tiles when you look close to winning.', auntie: 'The tea house regulars. They chase big flush hands and spot your hand coming early.' }[lv];
-    const bro = settings().bro;
-    if (reshuffle) order = tableFor(lv, bro);
+    const blurb = { easy: 'Everyone plays relaxed and makes mistakes. Good for learning.', normal: 'Everyone plays solid, efficient mahjong.', hard: 'Everyone plays sharp and fast, and stops feeding you tiles when you look close to winning.', auntie: 'Everyone plays like a tea house auntie: chasing big flush hands and spotting your hand coming early.' }[lv];
+    if (reshuffle || !order.length) order = tableFor();
+    const bro = order.includes(BRO);
     const seatName = ['On your right', 'Across', 'On your left'];
     root.querySelector('#tp').innerHTML = order.map((id, i) => `<span class="tp-seat">${avatar(id)}<small>${CAST[id].name}</small><em>${seatName[i]}</em></span>`).join('')
-      + `<div class="tp-shuffle"><button class="btn ghost sm" id="shuffle" type="button">🔀 Shuffle seats</button></div>`
-      + `<p>${blurb}${bro ? ' <b>Xiōngdì</b> takes one of the seats: loud and loves a pung. With a few pairs he goes all in on pungs; otherwise he plays it smart.' : ''} Seats are shuffled every new game.</p>`;
+      + `<div class="tp-shuffle"><button class="btn ghost sm" id="shuffle" type="button">🔀 Different players</button></div>`
+      + `<p>${blurb}${bro ? ' Except <b>Xiōngdì</b>: loud, loves a pung, and plays his own way. With a few pairs he goes all in on pungs; otherwise he plays it smart.' : ''} New players sit down every new game.</p>`;
     root.querySelector('#shuffle').onclick = () => preview();
   };
   preview();
-  wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level' || k === 'bro') preview(); });
+  wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level') preview(false); });
   root.querySelector('#start').onclick = () => {
     const st = settings();
     root.innerHTML = '';
