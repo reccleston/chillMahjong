@@ -2,6 +2,24 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-15: v0.11.0, 再来一轮！
+
+**What changed**
+- Wherever there's a Play again or Try again button (end of a game, a Climb table you didn't win, the two lesson
+  games), the opponent with the highest score says 再来一轮！ and their portrait, the words and the meaning show above the
+  button. It follows the spoken-calls setting. In Cantonese the device voice says 再來一輪.
+- All 13 opponents have two takes, added to the end of their sound files. The voice is copied from their own calls.
+
+**Why**
+- The owner asked for it, in a voice as competitive as the calls. The top rival says it, so it's a dare if you won and
+  a taunt if you lost.
+
+**Tested**
+- macOS speech recognition heard 再来一轮 in all 26 clips. All 160 clips checked for level and clean cuts.
+- In the game: win and lose, Climb lose (plays) and win (doesn't), both lesson games; the right person's clip each
+  time. 375×812, 844×390 and pane size; no console errors.
+- Not tested: judged by ear, or on a real iPhone.
+
 ## 2026-12-15: v0.10.0, performed voices, a bigger board, and fireworks for the winner
 
 **What changed**

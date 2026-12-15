@@ -9,8 +9,8 @@ import { CLIPS } from './callclips.js';
 
 // Cantonese: 上 "seung" for a chow, 食糊 "sik wu" for a win. Mandarin: 吃 "chī" and 胡了 "hú le".
 const SAY = {
-  yue: { pung: '碰', chow: '上', kong: '槓', win: '食糊', zimo: '自摸' },
-  zh: { pung: '碰', chow: '吃', kong: '槓', win: '胡了', zimo: '自摸' },
+  yue: { pung: '碰', chow: '上', kong: '槓', win: '食糊', zimo: '自摸', again: '再來一輪' },
+  zh: { pung: '碰', chow: '吃', kong: '槓', win: '胡了', zimo: '自摸', again: '再来一轮' },
 };
 const url = (who) => `audio/calls/${who}.m4a`;
 const last = {};
@@ -18,7 +18,7 @@ const last = {};
 /** Get these people's voices ready, so the first call isn't late. */
 export function loadCalls(people) { people.forEach((who) => CLIPS[who] && loadClip(url(who))); }
 
-/** who: a cast id, or 'girl' / 'boy' for the player. type: pung, chow, kong, win or zimo. */
+/** who: a cast id, or 'girl' / 'boy' for the player. type: pung, chow, kong, win, zimo or again (opponents only). */
 export async function callOut(who, type) {
   const lang = settings().voiceLang === 'yue' ? 'yue' : 'zh';
   const text = SAY[lang][type];

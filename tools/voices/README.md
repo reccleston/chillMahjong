@@ -11,5 +11,12 @@ In an empty folder with Python 3.12 (the model is a 4.5 GB download):
    (macOS downloads its Mandarin speech files the first time)
 3. `python <repo>/tools/voices/pick.py 8`
 
+The 再来一轮 line came later. It copies each opponent's voice from their finished calls with the
+[Base model](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (another 4.5 GB), in the same folder:
+
+4. `python <repo>/tools/voices/again.py 14`
+5. `./asr again/*.wav > again.txt`
+6. `python <repo>/tools/voices/again_pick.py` (running `pick.py` again removes this line, so redo step 6 after it)
+
 Lessons: one take per person keeps the voice the same across calls. Exclamation marks together with strong emotion
 words make the model scream at about 400 Hz, whoever is speaking, so each take uses one or the other.

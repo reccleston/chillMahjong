@@ -31,6 +31,8 @@ in Safari, then Share → Add to Home Screen.
     turns face up as it lands.
   - Player cards show each opponent's sets and bonus tiles at a readable size; hover or tap a bonus tile for its
     name and whether it matches its owner's seat.
+  - Wherever a game ends with a Play again (or Try again) button, your top-scoring rival dares you out loud:
+    再来一轮！ (Zài lái yì lún, "one more round!").
   - Play again keeps the traditional deal: the dealer stays after a dealer win or a draw, otherwise the deal
     passes to the player on the right. The final results say who deals next and why.
   - The wall: the tiles left to draw ring the centre as stacks of two, clockwise from the top left, shrinking as

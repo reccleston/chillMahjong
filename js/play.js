@@ -729,6 +729,7 @@ function startGame(viewRoot, cfg) {
         html += `<div class="story-outro">${avatar(sg.outroBy || 'nainai')}<p>${won ? sg.outroWin : sg.outroLose}</p></div>`;
         btn = 'Back to the story';
       }
+      if (sg) { html += dareHTML(); dare(); }
       overlay.innerHTML = `<div class="modal"><div class="sheet">${html}<div class="row"><button class="btn primary" id="next">${btn}</button>${sg ? `<button class="btn ghost" id="again">Play again</button>` : ''}</div></div></div>`;
       runFanCounter();
       overlay.querySelector('#next').onclick = () => {
@@ -753,6 +754,11 @@ function startGame(viewRoot, cfg) {
     return `<span class="cn">莊</span> Next dealer: <b>${who}</b> (${why}).`;
   }
 
+  // Whenever there's a Play again button, your strongest rival at the table dares you to another game.
+  const rival = () => [1, 2, 3].reduce((a, b) => (game.scores[b] > game.scores[a] ? b : a));
+  const dareHTML = () => `<div class="dare">${avatar(cast[rival()])}<p><b>${names[rival()]}</b><span class="cn">再来一轮！</span> <small>Zài lái yì lún: one more round!</small></p></div>`;
+  const dare = () => setTimeout(() => { if (!V.dead && settings().voice && onScreen()) callOut(cast[rival()], 'again'); }, 500);
+
   // Fan won by each player over the whole game.
   function tallyHTML() {
     const order = [0, 1, 2, 3].sort((a, b) => V.tally[b].fan - V.tally[a].fan);
@@ -769,7 +775,9 @@ function startGame(viewRoot, cfg) {
       <div class="story-outro">${avatar(stage.host || 'nainai')}<p>${won ? stage.win : `You need first place, on your own, to move up. You keep your spot at this table, and ${last ? 'the aunties are' : 'new faces are'} ready for another game.`}</p></div>
       ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
       ${tallyHTML()}
+      ${won ? '' : dareHTML()}
       <div class="row">${won ? `<a class="btn primary" href="#climb">${last ? 'See your climb' : 'Up to the next table'}</a>` : '<button class="btn primary" id="again">Try again</button><a class="btn ghost" href="#climb">Back to the climb</a>'}</div></div></div>`;
+    if (!won) dare();
     const again = overlay.querySelector('#again');
     if (again) again.onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, climbGame()); };
   }
@@ -785,7 +793,9 @@ function startGame(viewRoot, cfg) {
       ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
       ${tallyHTML()}
       <p class="small next-deal">${nextDealText()}</p>
+      ${dareHTML()}
       <div class="row"><button class="btn primary" id="again">Play again</button><a class="btn ghost" href="#">Menu</a></div></div></div>`;
+    dare();
     // The deal carries on the traditional way: game.dealer already holds who deals next (the same dealer
     // after a dealer win or a draw, otherwise the player on the right).
     overlay.querySelector('#again').onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, { ...cfg, dealer: game.dealer }); };
