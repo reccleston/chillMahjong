@@ -2,6 +2,30 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-14: v0.7.0, resume a game; the wall
+
+**What changed**
+- A game in progress survives leaving the table. The game lives in its own element (`.game-host`) kept in
+  `live` in play.js; leaving the page pauses it (bots wait at a gate before and after each decision) instead of
+  ending it, and coming back re-attaches the same element and unpauses. Opening the ☰ menu also pauses now.
+- Ways back: the menu's Rules and Words open in the same tab with `?from=play`, and their back arrow returns to
+  the table; Play (or the story's table link) resumes; the home screen shows a "Resume your game" card. Only
+  "Leave table", "Play again" or the match ending finishes a game. Starting a different story game ends the
+  old one.
+- The wall: a ring of two-high tile stacks framing the centre box (12 per side, clockwise from the top left),
+  showing the tiles left; draws fly out of its end. Hidden during the deal, fades in after. Phone layout keeps
+  the centre square (smaller text, compass ticker hidden since the action notes cover it).
+
+**Why**
+- The owner opened the Rules mid-game, pressed Back, and landed on the home screen with the game gone. They
+  also asked to see the wall the tiles come from.
+
+**Tested**
+- Browser: game → ☰ → Rules → back arrow: same hand, same tiles left, still your turn, menu closed. Left mid-turn
+  for 3 s: only the move already underway happened, play continued on return via the home card. Leave table
+  ends it (card gone). Story chapter 8 game resumes from the home card without its intro. Wall ring at desktop
+  and 375×812. `tools/sim.mjs` clean. No console errors.
+
 ## 2026-12-14: v0.6.0, action messages and the draw
 
 **What changed**

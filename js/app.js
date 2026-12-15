@@ -2,7 +2,7 @@
 
 import { installSprite, tileHTML } from './tiles.js';
 import { settings, setSetting, applySettings, stats, resetStory } from './store.js';
-import { mountPlay } from './play.js';
+import { mountPlay, resumeHash, liveGameInfo } from './play.js';
 import { mountRules } from './rulespage.js';
 import { mountTiles } from './gallery.js';
 import { mountStory } from './story.js';
@@ -10,7 +10,7 @@ import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { topbar, seg, wireSegs, wireTooltips } from './ui.js';
 
-export const APP_VERSION = '0.6.0';
+export const APP_VERSION = '0.7.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -41,6 +41,8 @@ function route() {
   app.className = `view-${name || 'menu'}`;
   window.scrollTo(0, 0);
   cleanup = view(el, { params, rest }) || null;
+  // Came here from a game's menu: the back arrow goes straight back to the table.
+  if (params.from === 'play' && resumeHash()) el.querySelector('.topbar .back')?.setAttribute('href', resumeHash());
 }
 
 function mountMenu(root) {
@@ -55,6 +57,7 @@ function mountMenu(root) {
       <div class="brand-tiles">${[31, 27, 9, 22, 32].map((t) => tileHTML(t)).join('')}</div>
     </div>
     <nav class="menu-cards">
+      ${(() => { const g = liveGameInfo(); return g ? `<a class="card big resume" href="${g.hash}"><span class="ic">續</span><b>Resume your game</b><small>${g.story ? 'Your table with Grandma' : 'Your hand is waiting, just as you left it'}</small></a>` : ''; })()}
       <a class="card big" href="#story"><span class="ic">茶</span><b>Learn with Grandma</b><small>Story mode: start here if you're new</small></a>
       <a class="card big" href="#play"><span class="ic">胡</span><b>Play</b><small>Against bots: Easy, Normal, Hard or Auntie</small></a>
       <a class="card" href="#rules"><span class="ic">規</span><b>Rules</b><small>How it all works, with animations</small></a>

@@ -260,7 +260,7 @@ body.labels .tile .lab {
 .pond-right { grid-area: pright; justify-self: start; }
 .pond-me { grid-area: pme; align-self: start; }
 .compass {
-  grid-area: compass; width: clamp(78px, 21vw, 150px); aspect-ratio: 1;
+  grid-area: compass; --cw: clamp(78px, 21vw, 150px); width: var(--cw); aspect-ratio: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px;
   border-radius: 18px; background: rgba(8, 18, 14, 0.55); border: 1px solid rgba(217, 168, 78, 0.3); padding: 6px;
 }
@@ -334,7 +334,7 @@ body.labels .tile .lab {
   }
   .opp-left, .opp-right { align-self: center; margin-top: 0; }
   .opp-top { justify-self: center; width: min(100%, 380px); }
-  .compass { width: clamp(90px, 13vw, 150px); }
+  .compass { --cw: clamp(90px, 13vw, 150px); }
 }
 @media (min-aspect-ratio: 4/3) and (max-height: 500px) {
   /* A phone held sideways: tighten everything. */
@@ -345,7 +345,7 @@ body.labels .tile .lab {
   .hand { padding-top: 8px; min-height: calc(var(--hw) * 1.34 + 14px); }
   .actions { min-height: 38px; }
   .actions .btn { min-height: 36px; padding: 4px 12px; }
-  .compass { width: 78px; }
+  .compass { --cw: 78px; }
   .compass .round span { font-size: 24px; }
   .compass .ticker { display: none; }
   .center { gap: 3px; }
@@ -586,6 +586,29 @@ body.labels .tile .lab {
 .draw-ghost { position: absolute; z-index: 13; pointer-events: none; }
 .draw-ghost .tile { --w: var(--tw); margin: 0; }
 .hand .tile.incoming { visibility: hidden; }
+
+/* the wall around the centre */
+.compass { --ws: calc((var(--cw) - 10px) / 16); position: relative; padding: calc(var(--ws) * 1.35 + 7px); }
+.wall-ring { position: absolute; inset: 0; pointer-events: none; }
+.ws-side { position: absolute; display: flex; gap: 1px; }
+.ws-side.s0 { top: 4px; left: 50%; transform: translateX(-50%); flex-direction: row; }
+.ws-side.s1 { right: 4px; top: 50%; transform: translateY(-50%); flex-direction: column; }
+.ws-side.s2 { bottom: 5px; left: 50%; transform: translateX(-50%); flex-direction: row-reverse; }
+.ws-side.s3 { left: 4px; top: 50%; transform: translateY(-50%); flex-direction: column-reverse; }
+.ws { display: block; width: var(--ws); height: calc(var(--ws) * 1.15); border-radius: 1.5px; background: linear-gradient(150deg, #3f9474, #215c49); box-shadow: 0 1.5px 0 #eadcb9, 0 2.5px 0 #3a7a62, 0 3.5px 0 #eadcb9; }
+.ws.one { box-shadow: 0 1.5px 0 #eadcb9; }
+.ws-side.s1 .ws, .ws-side.s3 .ws { width: calc(var(--ws) * 1.15); height: var(--ws); }
+.table.dealing .wall-ring { opacity: 0; }
+.table.just-dealt .wall-ring { animation: dealIn 0.4s ease-out both; }
+.card.resume { border-color: rgba(240, 207, 134, 0.7); box-shadow: 0 0 0 1px rgba(240, 207, 134, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35); }
+
+@media (max-width: 500px) {
+  .compass { padding: calc(var(--ws) * 1.35 + 4px); gap: 0; }
+  .compass .round span { font-size: 20px; }
+  .compass .round small, .compass .wall small { white-space: nowrap; font-size: 9px; }
+  .compass .wall { font-size: 13px; }
+  .compass .ticker { display: none; } /* the action notes cover this on phones */
+}
 
 /* ------------------------------------------------------------ small screens */
 

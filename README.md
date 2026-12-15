@@ -24,6 +24,11 @@ in Safari, then Share → Add to Home Screen.
     that fades in and out, coloured by seat wind (東 East jade, 南 South red, 西 West silver, 北 North blue; the
     same colours mark the winds on the name cards). Each draw flies a tile from the wall to that player; yours
     turns face up as it lands.
+  - The wall: the tiles left to draw ring the centre as stacks of two, clockwise from the top left, shrinking as
+    tiles are drawn; each draw flies out of its end.
+  - Leaving and coming back: a game in progress is paused, not ended, when you go to another page (Rules and Words
+    from the ☰ menu, the home screen, the story). The Back arrow from the menu's Rules/Words returns to the table,
+    Play resumes it, and the home screen shows a "Resume your game" card. Only "Leave table" or finishing ends it.
   - Discarding: tap a tile to lift it, tap it again to put it back, press **Discard** to throw it (or arrow keys
     and Enter on a keyboard). Every story puzzle works the same way: tap a chosen tile again to deselect it.
   - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).

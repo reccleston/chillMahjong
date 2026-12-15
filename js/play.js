@@ -18,13 +18,33 @@ const CALL_EN = { pung: 'Pung!', chow: 'Chow!', kong: 'Kong!', win: 'Hu! Win', z
 // What players say aloud (Cantonese): 食糊 "sik wu" for a win.
 const CALL_SAY = { pung: '碰', chow: '上', kong: '槓', win: '食糊', zimo: '自摸' };
 
+// The game in progress, kept (paused) while the player looks at other pages.
+let live = null;
+
+/** Where to send the player to pick their game back up, or null if there's none. */
+export function resumeHash() {
+  if (!live || live.over) return null;
+  return live.cfg.story ? `#play?story=${live.cfg.story}` : '#play';
+}
+export function liveGameInfo() {
+  if (!live || live.over) return null;
+  return { story: live.cfg.story || null, level: live.cfg.level, hash: resumeHash() };
+}
+
 export function mountPlay(root, { params }) {
-  if (params.story && STORY_GAMES[params.story]) {
-    const sg = STORY_GAMES[params.story];
-    return startGame(root, {
+  const want = params.story && STORY_GAMES[params.story] ? params.story : null;
+  if (live && !live.over && (!want || live.cfg.story === want)) {
+    live.attach(root);
+    return () => live && live.suspend();
+  }
+  if (live) live.destroy(); // a different story game: the old one ends
+  if (want) {
+    const sg = STORY_GAMES[want];
+    startGame(root, {
       level: sg.level, speed: settings().speed, length: 'one', minFan: 0, coach: sg.coach,
-      cast: sg.cast, story: params.story, storyGame: sg,
+      cast: sg.cast, story: want, storyGame: sg,
     });
+    return () => live && live.suspend();
   }
   const s = settings();
   root.innerHTML = `${topbar('Play')}
@@ -59,13 +79,15 @@ export function mountPlay(root, { params }) {
   root.querySelector('#start').onclick = () => {
     const st = settings();
     root.innerHTML = '';
-    cleanupRef.fn = startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: tableFor(st.level, st.bro) });
+    startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: tableFor(st.level, st.bro) });
   };
-  const cleanupRef = { fn: null };
-  return () => cleanupRef.fn && cleanupRef.fn();
+  return () => live && live.suspend();
 }
 
-function startGame(root, cfg) {
+function startGame(viewRoot, cfg) {
+  const root = document.createElement('div');
+  root.className = 'game-host';
+  viewRoot.appendChild(root);
   // The table only makes noise while it's the page on screen: not after leaving it, and not while
   // the player reads the Rules or Words in another tab.
   const onScreen = () => !V.dead && !document.hidden && root.isConnected && /^#play/.test(location.hash || '#play');
@@ -77,6 +99,7 @@ function startGame(root, cfg) {
     speed: cfg.speed, coach: cfg.coach, sel: null, turn: null, claim: null,
     advice: null, ticker: '', menu: false, modal: null, dead: false,
     preDeal: true, heldFlowers: [], // flowers swapped during the deal wait until it has played
+    paused: false, waiters: [],
   };
   const human = {
     decideTurn(game, seat, opts) {
@@ -96,7 +119,14 @@ function startGame(root, cfg) {
       });
     },
   };
-  const controllers = [human, ...cfg.cast.map((id) => botController(id === BRO ? 'bro' : cfg.level, () => V.speed))];
+  // Bots wait while the game is paused (menu open, or the player is on another page).
+  const gate = async () => { while (V.paused && !V.dead) await new Promise((r) => V.waiters.push(r)); };
+  const gated = (c) => ({
+    ...c,
+    async decideTurn(...a) { await gate(); const r = await c.decideTurn(...a); await gate(); return r; },
+    async decideClaim(...a) { await gate(); const r = await c.decideClaim(...a); await gate(); return r; },
+  });
+  const controllers = [human, ...cfg.cast.map((id) => gated(botController(id === BRO ? 'bro' : cfg.level, () => V.speed)))];
   const broSeat = cfg.cast.indexOf(BRO) + 1; // 0 when he isn't playing
   const broSay = (kind) => {
     if (!broSeat) return;
@@ -167,7 +197,8 @@ function startGame(root, cfg) {
   // A tile flies from the wall in the middle to the player who drew it. Yours turns face up as it lands.
   function flyDraw(seat, tile) {
     const wrap = root.querySelector('.table-wrap');
-    const from = tableEl.querySelector('.compass');
+    const ends = tableEl.querySelectorAll('.wall-ring .ws');
+    const from = ends[ends.length - 1] || tableEl.querySelector('.compass');
     const to = seat === 0 ? tableEl.querySelector('.hand .tile.incoming') : tableEl.querySelector(`.opp-${POS[seat]} .opp-tiles .count`);
     const land = () => { if (seat === 0) { V.incoming = false; tableEl.querySelector('.hand .tile.incoming')?.classList.remove('incoming'); } };
     if (!wrap || !from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
@@ -327,6 +358,18 @@ function startGame(root, cfg) {
     return `<div class="pond pond-${POS[s]} ${game.turn === s ? 'active' : ''}">${items}</div>`;
   }
 
+  // The wall: stacks of two face-down tiles framing the centre, running clockwise from the top left.
+  // It shrinks from the end as tiles are drawn.
+  function wallHTML() {
+    const n = Math.ceil(game.wallLeft / 2), per = 12;
+    const sides = [[], [], [], []];
+    for (let i = 0; i < n; i++) {
+      const one = i === n - 1 && game.wallLeft % 2 ? ' one' : '';
+      sides[Math.min(3, Math.floor(i / per))].push(`<i class="ws${one}" data-i="${i}"></i>`);
+    }
+    return `<div class="wall-ring" aria-hidden="true">${sides.map((s, k) => `<div class="ws-side s${k}">${s.join('')}</div>`).join('')}</div>`;
+  }
+
   function myHandHTML() {
     const p = game.p[0];
     const myTurn = !!V.turn;
@@ -409,7 +452,7 @@ function startGame(root, cfg) {
         ${pondHTML(2)}${pondHTML(3)}
         <div class="compass">
           <div class="round"><span>${WIND_CN[game.roundWind]}</span><small>${WINDS[game.roundWind]} round</small></div>
-          <div class="wall">${game.wallLeft} <small>tiles left</small></div>
+          ${wallHTML()}<div class="wall">${game.wallLeft} <small>tiles left</small></div>
           <div class="ticker">${V.ticker}</div>
         </div>
         ${pondHTML(1)}${pondHTML(0)}
@@ -477,6 +520,7 @@ function startGame(root, cfg) {
   // ----------------------------------------------------------- overlays
 
   function showMenu() {
+    V.paused = true;
     overlay.innerHTML = `<div class="modal"><div class="sheet small">
       <h2>Paused</h2>
       <label>Bot speed</label>
@@ -485,8 +529,8 @@ function startGame(root, cfg) {
       ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], V.coach)}
       <div class="row">
         <button class="btn primary" data-m="resume">Resume</button>
-        <a class="btn ghost" href="#rules" target="_blank" rel="noopener">Rules ↗</a>
-        <a class="btn ghost" href="#words" target="_blank" rel="noopener">Words ↗</a>
+        <a class="btn ghost" href="#rules?from=play">Rules</a>
+        <a class="btn ghost" href="#words?from=play">Words</a>
         <button class="btn ghost" data-m="quit">Leave table</button>
       </div></div></div>`;
     wireSegs(overlay, (k, v) => {
@@ -495,10 +539,11 @@ function startGame(root, cfg) {
     });
     overlay.querySelector('[data-m=resume]').onclick = () => {
       overlay.innerHTML = '';
+      unpause();
       if (V.coach && V.turn && !V.advice) V.advice = adviseTurn(game, 0, V.turn.opts);
       render();
     };
-    overlay.querySelector('[data-m=quit]').onclick = () => { location.hash = cfg.story ? '#story' : '#'; };
+    overlay.querySelector('[data-m=quit]').onclick = () => { handle.destroy(); location.hash = cfg.story ? '#story' : '#'; };
   }
 
   function handTilesHTML(res) {
@@ -567,14 +612,13 @@ function startGame(root, cfg) {
       overlay.innerHTML = `<div class="modal"><div class="sheet">${html}<div class="row"><button class="btn primary" id="next">${btn}</button>${sg ? `<button class="btn ghost" id="again">Play again</button>` : ''}</div></div></div>`;
       overlay.querySelector('#next').onclick = () => {
         overlay.innerHTML = '';
-        if (sg) { location.hash = `#story/${cfg.story}?done=1`; return; }
+        if (sg) { handle.over = true; location.hash = `#story/${cfg.story}?done=1`; return; }
         resolve();
       };
       const again = overlay.querySelector('#again');
-      if (again) again.onclick = () => { overlay.innerHTML = ''; V.dead = true; game.abort(); root.innerHTML = ''; restart.fn = startGame(root, cfg); };
+      if (again) again.onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, cfg); };
     });
   }
-  const restart = { fn: null };
 
   function showMatchEnd() {
     if (V.dead || cfg.story) return;
@@ -585,7 +629,7 @@ function startGame(root, cfg) {
       <p class="sub">${game.handNo} hand${game.handNo === 1 ? '' : 's'} played against ${LEVELS[cfg.level].label} bots</p>
       ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
       <div class="row"><button class="btn primary" id="again">Play again</button><a class="btn ghost" href="#">Menu</a></div></div></div>`;
-    overlay.querySelector('#again').onclick = () => { overlay.innerHTML = ''; V.dead = true; root.innerHTML = ''; restart.fn = startGame(root, cfg); };
+    overlay.querySelector('#again').onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, cfg); };
   }
 
   // Story intro, then play.
@@ -598,11 +642,12 @@ function startGame(root, cfg) {
     }
     await sleep(50);
     await game.playMatch();
+    handle.over = true;
     showMatchEnd();
   })().catch((e) => console.error(e));
 
   const onKey = (e) => {
-    if (!V.turn || e.target.closest('input,textarea')) return;
+    if (!V.turn || !root.isConnected || e.target.closest('input,textarea')) return;
     const n = game.p[0].hand.length;
     if (e.key === 'ArrowRight') { V.sel = V.sel == null ? 0 : Math.min(n - 1, V.sel + 1); render(); }
     else if (e.key === 'ArrowLeft') { V.sel = V.sel == null ? n - 1 : Math.max(0, V.sel - 1); render(); }
@@ -610,10 +655,29 @@ function startGame(root, cfg) {
   };
   document.addEventListener('keydown', onKey);
 
-  return () => {
-    V.dead = true;
-    game.abort();
-    document.removeEventListener('keydown', onKey);
-    if (restart.fn) restart.fn();
+  function unpause() {
+    V.paused = false;
+    V.waiters.splice(0).forEach((r) => r());
+  }
+  const handle = {
+    cfg, over: false,
+    suspend() { V.paused = true; },
+    attach(viewRoot) {
+      viewRoot.appendChild(root);
+      // Coming back from Rules or Words: close the pause menu and carry on.
+      if (overlay.querySelector('[data-m=resume]')) overlay.innerHTML = '';
+      unpause();
+      render();
+    },
+    destroy() {
+      V.dead = true;
+      unpause();
+      game.abort();
+      document.removeEventListener('keydown', onKey);
+      root.remove();
+      if (live === handle) live = null;
+    },
   };
+  live = handle;
+  return handle;
 }
