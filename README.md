@@ -57,9 +57,9 @@ in Safari, then Share → Add to Home Screen.
   text. Hover or tap for the meaning; click or tap again to open its card and animation in a pop-up over the
   page, and ‹ Back closes it right where you were (same story page, same game). Calls show as
   碰 Pung!, 吃 Chow!, 槓 Kong!, 胡 Hu! and 自摸 Zimo!; the ready status says 聽牌; the fan list on the
-  results screen and in the Rules shows each item's Chinese name. Optional: calls spoken aloud in Cantonese or Mandarin (Settings has a toggle for each; switching one on
-  switches the other off; Cantonese says 上 and 食糊, Mandarin 吃 and 胡了)
-  (Settings).
+  results screen and in the Rules shows each item's Chinese name. Optional: calls spoken aloud in Cantonese
+  or Mandarin (Settings has a toggle for each; switching one on switches the other off; Cantonese says 上 and
+  食糊, Mandarin 吃 and 胡了).
 - **Sound**: tile clicks and chimes come only from a game on screen. The learning animations are silent, and a
   game left open in another tab stays quiet.
 - **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
