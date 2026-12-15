@@ -8,11 +8,16 @@ in Safari, then Share → Add to Home Screen.
 
 ## What's in it
 
-- **Learn with Grandma** (story mode): nine short chapters at the Jade Kettle tea house. Grandma, Cousin Lily,
+- **Learn with Grandma** (the lessons): nine short chapters at the Jade Kettle tea house. Grandma, Cousin Lily,
   Uncle Bao and Grandpa Wen teach the tiles (144: suits, honors, bonus), the sets (chow, pung, kong, pair),
   the winning shape, what to discard, when to call a tile, and fan scoring. Each lesson has small exercises
   (tap the tiles, pick a discard, call or pass), with an explanation for every answer. Chapter 8 is a real
   hand with Grandma's tip every turn; chapter 9 is a hand against the aunties.
+- **The Climb** (story mode): nine tables, each tougher than the last, from three Easy players up to the three
+  aunties. You pick a game length once and it stays for the whole climb; the players, seats and minimum fan are
+  drawn at random for each try. Finish first, on your own, to move up; otherwise you retry the table with new
+  faces. Progress is saved after every hand, so a long game survives closing the app (an unfinished hand is
+  dealt again).
 - **Play**: you against three bots.
   - Difficulty, from easiest: **Easy** (relaxed, makes mistakes), **Normal** (efficient), **Hard** (efficient, and
     plays safe tiles when someone looks close to winning), **Auntie** (all of Hard, plus keeps valuable
@@ -36,10 +41,16 @@ in Safari, then Share → Add to Home Screen.
   - Discarding: tap a tile to lift it, tap it again to put it back, press **Discard** to throw it (or arrow keys
     and Enter on a keyboard). Every story puzzle works the same way: tap a chosen tile again to deselect it.
   - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).
-  - Length: one hand, East round, or a full game. Minimum fan to win: 0, 1 or 3.
+  - Length (explained on the Play page): **One hand** is a single deal; **East round** gives everyone a turn as
+    dealer (4+ hands, usually 5 or 6); **Full game** is four rounds (16+ hands, usually around 20). Minimum fan
+    to win: 0, 1 or 3.
+  - Throwing the winning tile stops the game for a moment: your tile is shown large with 出銃, and the results
+    open with a red "You handed … the win" box.
+  - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.
   - **Hint** at any time: the coach suggests a discard or a call and says why (lonely tiles, edge shapes,
     spare tiles, how many tiles would help, which tiles you're waiting on, danger from other players).
-  - Coach tips every turn can be switched on.
+  - Coach tips every turn can be switched on. The × on a tip, or **Hide hint**, puts tips away for the rest of
+    the game; **Hint** brings them back.
 - **Rules**: each key rule with a looping animation (the tiles, setup, a turn, chow, pung, kong, the winning
   hand, claim priority, flowers, payment, winds and the dealer, special hands, draw game) and the fan table.
 - **Tiles & Sets**: every tile by type; hover (computer) or tap (phone) for its name, Chinese name, pinyin,
@@ -63,7 +74,8 @@ in Safari, then Share → Add to Home Screen.
   text. Hover or tap for the meaning; click or tap again to open its card and animation in a pop-up over the
   page, and ‹ Back closes it right where you were (same story page, same game). Calls show as
   碰 Pung!, 吃 Chow!, 槓 Kong!, 胡 Hu! and 自摸 Zimo!; the ready status says 聽牌; the fan list on the
-  results screen and in the Rules shows each item's Chinese name. Optional: calls spoken aloud in Cantonese
+  results screen and in the Rules shows each item's Chinese name. Calls are spoken aloud in
+  each character's own girl's or boy's voice (Settings turns this off, and picks your own), in Cantonese
   or Mandarin (Settings has a toggle for each; switching one on switches the other off; Cantonese says 上 and
   食糊, Mandarin 吃 and 胡了).
 - **Sound**: tile clicks and chimes come only from a game on screen. The learning animations are silent, and a
@@ -111,10 +123,11 @@ points per level.
 | `js/scoring.js` | Fan scoring and the fan table |
 | `js/game.js` | The engine: wall, deal, turns, claims, kongs, flowers, payment, rounds |
 | `js/bots.js` | Easy, Normal, Hard, Auntie and Xiōngdì bots |
+| `js/climb.js`, `js/climbpage.js` | The Climb: its nine tables, random setups and saved progress, and its page |
 | `js/cast.js`, `js/sprites.js` | The characters, table seating, and their pixel portraits |
 | `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
 | `js/play.js` | The table screen |
-| `js/story.js`, `js/storydata.js` | Story mode runner and chapters (a puzzle with `autoNext: true` moves on by itself once solved) |
+| `js/story.js`, `js/storydata.js` | The lessons: runner and chapters (a puzzle with `autoNext: true` moves on by itself once solved) |
 | `js/rulespage.js`, `js/stage.js` | Rules page and the little animation engine |
 | `js/gallery.js` | Tiles & Sets |
 | `js/vocab.js`, `js/vocabpage.js` | Vocabulary data and animations, underlined definitions, speech; Words & Sayings page |

@@ -7,10 +7,11 @@ import { adviseTurn, adviseClaim, stepsText } from './coach.js';
 import { toCounts, shanten, winningTiles } from './hand.js';
 import { settings, setSetting, recordHand, markChapter } from './store.js';
 import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
-import { topbar, seg, wireSegs, sleep, wireTooltips } from './ui.js';
+import { topbar, seg, wireSegs, sleep, wireTooltips, lengthHelp, markLength } from './ui.js';
+import { CLIMB, climbGame, saveClimbMatch, settleClimb } from './climb.js';
 import { clack as clackRaw, chime as chimeRaw } from './sound.js';
 import { STORY_GAMES } from './storydata.js';
-import { fanCN, speak } from './vocab.js';
+import { fanCN, speak, primeSpeech } from './vocab.js';
 
 const POS = ['me', 'right', 'top', 'left'];
 const CALL_CN = { pung: '碰', chow: '吃', kong: '槓', win: '胡', zimo: '自摸', flower: '花' };
@@ -28,14 +29,27 @@ let live = null;
 /** Where to send the player to pick their game back up, or null if there's none. */
 export function resumeHash() {
   if (!live || live.over) return null;
+  if (live.cfg.climb != null) return '#play?climb=1';
   return live.cfg.story ? `#play?story=${live.cfg.story}` : '#play';
 }
 export function liveGameInfo() {
   if (!live || live.over) return null;
-  return { story: live.cfg.story || null, level: live.cfg.level, hash: resumeHash() };
+  return { story: live.cfg.story || null, climb: live.cfg.climb ?? null, level: live.cfg.level, hash: resumeHash() };
 }
 
+/** Drop a climb table that's in progress (the player is starting the climb over). */
+export function endClimbGame() { if (live && live.cfg.climb != null) live.destroy(); }
+
 export function mountPlay(root, { params }) {
+  if (params.climb) {
+    if (!(live && !live.over && !live.settled && live.cfg.climb != null)) {
+      const cfg = climbGame();
+      if (!cfg) { location.replace('#climb'); return null; }
+      if (live) live.destroy();
+      startGame(root, cfg);
+    } else live.attach(root);
+    return () => live && live.suspend();
+  }
   const want = params.story && STORY_GAMES[params.story] ? params.story : null;
   if (live && !live.over && (!want || live.cfg.story === want)) {
     live.attach(root);
@@ -61,6 +75,7 @@ export function mountPlay(root, { params }) {
       ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], s.speed)}
       <label>Game length</label>
       ${seg('length', [{ v: 'one', label: 'One hand' }, { v: 'east', label: 'East round' }, { v: 'full', label: 'Full game' }], s.length)}
+      ${lengthHelp(s.length)}
       <label>Minimum fan to win</label>
       ${seg('minFan', [{ v: 0, label: '0' }, { v: 1, label: '1' }, { v: 3, label: '3' }], s.minFan)}
       <label>Coach tips every turn</label>
@@ -82,7 +97,7 @@ export function mountPlay(root, { params }) {
     root.querySelector('#shuffle').onclick = () => preview();
   };
   preview();
-  wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level') preview(false); });
+  wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level') preview(false); if (k === 'length') markLength(root, v); });
   root.querySelector('#start').onclick = () => {
     const st = settings();
     root.innerHTML = '';
@@ -107,13 +122,18 @@ function startGame(viewRoot, cfg) {
     advice: null, ticker: '', menu: false, modal: null, dead: false,
     preDeal: true, heldFlowers: [], // flowers swapped during the deal wait until it has played
     paused: false, waiters: [],
+    tipsHidden: false, // the player put the tips away; Hint brings them back
+    tally: cfg.resume?.tally || [0, 1, 2, 3].map(() => ({ wins: 0, fan: 0, best: 0 })),
   };
+  const stage = cfg.climb != null ? CLIMB[cfg.climb] : null;
+  const autoTips = () => V.coach && !V.tipsHidden;
+  if (settings().voice && settings().sound) document.addEventListener('click', primeSpeech, { once: true });
   const human = {
     decideTurn(game, seat, opts) {
       return new Promise((res) => {
         V.turn = { opts, res };
         V.sel = null;
-        V.advice = V.coach ? adviseTurn(game, 0, opts) : null;
+        V.advice = autoTips() ? adviseTurn(game, 0, opts) : null;
         if (opts.win && opts.win.allowed) chime([523, 659]);
         render();
       });
@@ -121,7 +141,7 @@ function startGame(viewRoot, cfg) {
     decideClaim(game, seat, tile, o, from) {
       return new Promise((res) => {
         V.claim = { tile, o, from, res };
-        V.advice = V.coach ? adviseClaim(game, 0, tile, o, from) : null;
+        V.advice = autoTips() ? adviseClaim(game, 0, tile, o, from) : null;
         render();
       });
     },
@@ -133,7 +153,7 @@ function startGame(viewRoot, cfg) {
     async decideTurn(...a) { await gate(); const r = await c.decideTurn(...a); await gate(); return r; },
     async decideClaim(...a) { await gate(); const r = await c.decideClaim(...a); await gate(); return r; },
   });
-  const controllers = [human, ...cfg.cast.map((id) => gated(botController(id === BRO ? 'bro' : cfg.level, () => V.speed)))];
+  const controllers = [human, ...cfg.cast.map((id, i) => gated(botController(id === BRO ? 'bro' : cfg.levels?.[i] || cfg.level, () => V.speed)))];
   const broSeat = cfg.cast.indexOf(BRO) + 1; // 0 when he isn't playing
   const broSay = (kind) => {
     if (!broSeat) return;
@@ -141,7 +161,7 @@ function startGame(viewRoot, cfg) {
     V.ticker = `Xiōngdì: "${lines[Math.floor(Math.random() * lines.length)]}"`;
   };
   const game = new Game({
-    minFan: cfg.minFan, length: cfg.length, controllers, names, dealer: cfg.dealer || 0,
+    minFan: cfg.minFan, length: cfg.length, controllers, names, dealer: cfg.dealer || 0, resume: cfg.resume,
     hooks: { handStart: () => dealAnim(), handEnd: (res) => showHandEnd(res) },
   });
 
@@ -335,7 +355,9 @@ function startGame(viewRoot, cfg) {
     el.innerHTML = `${CALL_CN[type] || ''}<small>${CALL_EN[type] || type}</small>`;
     fxEl.appendChild(el);
     const lang = settings().voiceLang === 'zh' ? 'zh' : 'yue';
-    if (settings().voice && CALL_SAY[lang][type] && onScreen()) speak(CALL_SAY[lang][type], lang);
+    if (settings().voice && CALL_SAY[lang][type] && onScreen()) {
+      speak(CALL_SAY[lang][type], lang, seat === 0 ? { voice: settings().myVoice } : CAST[cast[seat]]);
+    }
     setTimeout(() => el.remove(), 1400);
   }
 
@@ -368,7 +390,7 @@ function startGame(viewRoot, cfg) {
     const items = p.discards.map((d, i) => {
       if (d.claimed) return '';
       const last = ld && ld.seat === s && i === p.discards.length - 1;
-      return tileHTML(d.tile, { cls: last ? 'last' : '' });
+      return tileHTML(d.tile, { cls: last ? (V.fatal ? 'fatal' : 'last') : '' });
     }).join('');
     return `<div class="pond pond-${POS[s]} ${game.turn === s ? 'active' : ''}">${items}</div>`;
   }
@@ -413,7 +435,7 @@ function startGame(viewRoot, cfg) {
       for (const k of o.kongs) b.push(`<button class="btn call" data-act="kong" data-t="${k.tile}">槓 Kong ${shortName(k.tile)}</button>`);
       if (V.sel != null) b.push(`<button class="btn primary" data-act="discard">Discard ${shortName(game.p[0].hand[V.sel])}</button>`);
       else b.push(`<span class="prompt">${o.claimed ? 'Choose a tile to discard' : 'Your turn: tap a tile, then Discard'}</span>`);
-      b.push(`<button class="btn ghost" data-act="hint">Hint</button>`);
+      b.push(`<button class="btn ghost" data-act="hint">${V.advice ? 'Hide hint' : 'Hint'}</button>`);
     } else if (!V.claim) {
       const who = game.turn != null && game.turn !== 0 ? names[game.turn] : '';
       b.push(`<span class="prompt dim">${who ? `${who} is thinking…` : ''}</span>`);
@@ -435,13 +457,13 @@ function startGame(viewRoot, cfg) {
     b.push(`<button class="btn ghost" data-claim="pass">Pass</button>`);
     const too = o.winTooLow ? `<p class="small">This tile completes your hand, but it's only ${o.winTooLow.fan} fan (the table needs ${game.opts.minFan}).</p>` : '';
     return `<div class="claim-panel" role="dialog" aria-label="Claim the discard">
-      <div class="cp-head">${tileHTML(tile)}<div><b>${names[from]}</b> discarded <b>${tileName(tile)}</b>${o.robbing ? ' to make a kong' : ''}.<br><small>${o.robbing ? 'You can rob the kong and win!' : 'Do you want it?'}</small></div><button class="btn ghost sm" data-claim="hint">Hint</button></div>
+      <div class="cp-head">${tileHTML(tile)}<div><b>${names[from]}</b> discarded <b>${tileName(tile)}</b>${o.robbing ? ' to make a kong' : ''}.<br><small>${o.robbing ? 'You can rob the kong and win!' : 'Do you want it?'}</small></div><button class="btn ghost sm" data-claim="hint">${V.advice ? 'Hide hint' : 'Hint'}</button></div>
       ${too}<div class="cp-btns">${b.join('')}</div>${V.advice ? `<div class="coach in-claim">${avatar('nainai')}<div class="coach-text"><b>Grandma says</b><p>${V.advice.text}</p></div></div>` : ''}</div>`;
   }
 
   function coachHTML() {
     if (!V.advice || V.claim) return '';
-    return `<div class="coach ${V.coachOpen ? 'open' : ''}" data-act="togglecoach">${avatar('nainai')}<div class="coach-text"><b>Grandma says</b><p>${V.advice.text}</p></div><button class="x" data-act="closecoach" aria-label="Close tip">×</button></div>`;
+    return `<div class="coach ${V.coachOpen ? 'open' : ''}" data-act="togglecoach">${avatar('nainai')}<div class="coach-text"><b>Grandma says</b><p>${V.advice.text}</p></div><button class="x" data-act="closecoach" aria-label="Hide tips">×</button></div>`;
   }
 
   function statusHTML() {
@@ -517,8 +539,13 @@ function startGame(viewRoot, cfg) {
       if (act === 'discard' && V.sel != null) finishTurn({ type: 'discard', tile: game.p[0].hand[V.sel] });
       if (act === 'win') finishTurn({ type: 'win' });
       if (act === 'kong') finishTurn({ type: 'kong', tile: +a.dataset.t });
-      if (act === 'hint' && V.turn) { V.advice = adviseTurn(game, 0, V.turn.opts); render(); }
-      if (act === 'closecoach') { V.advice = null; render(); }
+      // Hiding a tip keeps tips away for the rest of the game, until Hint is tapped again.
+      if (act === 'hint' && V.turn) {
+        V.tipsHidden = !!V.advice;
+        V.advice = V.advice ? null : adviseTurn(game, 0, V.turn.opts);
+        render();
+      }
+      if (act === 'closecoach') { V.tipsHidden = true; V.advice = null; render(); }
       if (act === 'togglecoach') { V.coachOpen = !V.coachOpen; render(); }
       if (act === 'menu') showMenu();
       return;
@@ -526,7 +553,12 @@ function startGame(viewRoot, cfg) {
     const c = e.target.closest('[data-claim]');
     if (c && V.claim) {
       const k = c.dataset.claim;
-      if (k === 'hint') { V.advice = adviseClaim(game, 0, V.claim.tile, V.claim.o, V.claim.from); render(); return; }
+      if (k === 'hint') {
+        V.tipsHidden = !!V.advice;
+        V.advice = V.advice ? null : adviseClaim(game, 0, V.claim.tile, V.claim.o, V.claim.from);
+        render();
+        return;
+      }
       if (k === 'chow') finishClaim({ type: 'chow', tiles: V.claim.o.chows[+c.dataset.i] });
       else finishClaim({ type: k });
     }
@@ -550,15 +582,15 @@ function startGame(viewRoot, cfg) {
       </div></div></div>`;
     wireSegs(overlay, (k, v) => {
       if (k === 'speed') { V.speed = v; setSetting('speed', v); }
-      if (k === 'coach') { V.coach = v; if (!cfg.story) setSetting('coach', v); }
+      if (k === 'coach') { V.coach = v; V.tipsHidden = false; if (!v) V.advice = null; if (!cfg.story) setSetting('coach', v); }
     });
     overlay.querySelector('[data-m=resume]').onclick = () => {
       overlay.innerHTML = '';
       unpause();
-      if (V.coach && V.turn && !V.advice) V.advice = adviseTurn(game, 0, V.turn.opts);
+      if (autoTips() && V.turn && !V.advice) V.advice = adviseTurn(game, 0, V.turn.opts);
       render();
     };
-    overlay.querySelector('[data-m=quit]').onclick = () => { handle.destroy(); location.hash = cfg.story ? '#story' : '#'; };
+    overlay.querySelector('[data-m=quit]').onclick = () => { handle.destroy(); location.hash = cfg.story ? '#story' : stage ? '#climb' : '#'; };
   }
 
   function handTilesHTML(res) {
@@ -584,23 +616,73 @@ function startGame(viewRoot, cfg) {
     return `<div class="score-list">${order.map((s) => `<div class="sl-row ${s === 0 ? 'you' : ''}">${avatar(cast[s])}<span>${names[s]}</span><b>${res.scores[s]}</b>${res.delta[s] ? `<em class="${res.delta[s] > 0 ? 'up' : 'down'}">${res.delta[s] > 0 ? '+' : ''}${res.delta[s]}</em>` : '<em></em>'}</div>`).join('')}</div>`;
   }
 
+  const cameFirst = () => [1, 2, 3].every((s) => game.scores[0] > game.scores[s]);
+
+  // Every hand ends with its fan count, whether or not the table asks for a minimum.
+  function fanCounter(fan) {
+    const min = cfg.minFan;
+    const note = fan === 0 && game.lastResult?.drawGame ? 'Nobody won, so no fan this hand.'
+      : min ? `This table needs ${min} fan to win.`
+      : `No minimum at this table. ${fan >= 3 ? 'This hand would also win at a classic 3-fan table.' : 'A classic table needs 3 fan, so this hand wouldn\'t win there.'}`;
+    return `<div class="fan-count" aria-label="${fan} fan"><b data-fan="${fan}">${fan}</b><span><em>番 fan</em><small>${note}</small></span></div>`;
+  }
+  function runFanCounter() {
+    const el = overlay.querySelector('.fan-count b');
+    const n = +el.dataset.fan;
+    if (n < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let i = 0;
+    el.textContent = 0;
+    const t = setInterval(() => {
+      if (!el.isConnected) return clearInterval(t);
+      el.textContent = ++i;
+      el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick');
+      if (i >= n) clearInterval(t);
+    }, Math.min(260, 1500 / n));
+  }
+
+  // You threw the winning tile: stop, show the tile large, and say whose hand it finished.
+  async function dealtInMoment(res) {
+    await sleep(700);
+    if (V.dead) return;
+    chime([392, 311, 233]);
+    const el = document.createElement('div');
+    el.className = 'dealt-in';
+    el.innerHTML = `<div class="di-card"><span class="di-cn">出銃</span>${tileHTML(res.tile)}<b>Your ${tileName(res.tile)} was the winning tile!</b><p>${names[res.winner]} wins on your discard.</p></div>`;
+    root.querySelector('.table-wrap').appendChild(el);
+    await new Promise((r) => { const t = setTimeout(r, 2800); el.onclick = () => { clearTimeout(t); r(); }; });
+    el.remove();
+  }
+
   async function showHandEnd(res) {
     V.turn = null; V.claim = null; V.advice = null;
     V.preDeal = true; // the next hand's flowers wait for its deal
+    const gaveIt = !res.drawGame && res.from === 0; // you threw the tile that someone won on
+    V.fatal = gaveIt;
+    if (!res.drawGame) {
+      const t = V.tally[res.winner];
+      t.wins++; t.fan += res.score.fan; t.best = Math.max(t.best, res.score.fan);
+    }
+    // Save the climb now, before the results are tapped away, so closing the app here loses nothing.
+    if (stage) {
+      if (res.matchOver) { settleClimb(cameFirst()); handle.settled = true; }
+      else saveClimbMatch({ ...res.next, tally: V.tally });
+    }
     render();
     if (!res.drawGame) {
       banner(res.winner, res.selfDraw ? 'zimo' : 'win');
       if (res.winner === broSeat) broSay(res.selfDraw ? 'zimo' : 'win');
       else if (broSeat && res.winner === 0) broSay('lose');
       render();
-      await sleep(1300);
+      if (gaveIt) await dealtInMoment(res);
+      else await sleep(1300);
     }
+    V.fatal = false;
     if (V.dead) return;
     return new Promise((resolve) => {
       let html;
       const sg = cfg.storyGame;
       if (res.drawGame) {
-        html = `<h2>流局 Draw game</h2><p>The wall ran out before anyone won. No points change, and the dealer stays.</p>`;
+        html = `${fanCounter(0)}<h2>流局 Draw game</h2><p>The wall ran out before anyone won. No points change, and the dealer stays.</p>`;
         recordHand(false, 0);
       } else {
         const me = res.winner === 0;
@@ -608,13 +690,14 @@ function startGame(viewRoot, cfg) {
         if (me) chime([523, 659, 784, 1047]);
         const how = res.selfDraw ? 'self-drawn' : `on ${res.from === 0 ? 'your' : names[res.from] + "'s"} discard`;
         const call = res.selfDraw ? '自摸 Zimo!' : '胡 Hu!';
-        html = `<h2><span class="cn">${call.split(' ')[0]}</span> ${me ? 'You win!' : `${names[res.winner]} wins`}</h2>
+        const gave = gaveIt ? `<div class="gave"><div class="gave-tile">${tileHTML(res.tile)}</div><div><b>You handed ${names[res.winner]} the win</b>
+          <p>You discarded the ${tileName(res.tile)} and it completed their hand. That's 出銃, "firing the gun": you pay double, ${res.points * 2} points. Watching what others have called helps you spot danger.</p></div></div>` : '';
+        html = `${gave}${fanCounter(res.score.fan)}<h2><span class="cn">${call.split(' ')[0]}</span> ${me ? 'You win!' : `${names[res.winner]} wins`}</h2>
           <p class="sub">${call.split(' ')[1]} ${how} · ${tileName(res.tile)}</p>
           ${handTilesHTML(res)}
           <table class="fan-table">${res.score.items.map((i) => `<tr><td>${fanCN(i.name) ? `<span class="cn fan-cn">${fanCN(i.name)}</span>` : ''}${i.name}</td><td>${i.fan}</td></tr>`).join('')}
           <tr class="total"><td>Total</td><td>${res.score.fan} 番 fan</td></tr></table>
           <p class="pay">${res.score.fan} fan = ${res.points} points${res.selfDraw ? ', paid by each player' : `, × 2 paid by ${res.from === 0 ? 'you' : names[res.from]}`}</p>`;
-        if (!me && res.from === 0) html += `<p class="small">You discarded the winning tile: in Hong Kong that's 出銃, "firing the gun", and you pay double. Watching what others have called helps you spot danger.</p>`;
       }
       html += scoresHTML(res);
       let btn = res.matchOver ? 'See final results' : 'Next hand';
@@ -625,6 +708,7 @@ function startGame(viewRoot, cfg) {
         btn = 'Back to the story';
       }
       overlay.innerHTML = `<div class="modal"><div class="sheet">${html}<div class="row"><button class="btn primary" id="next">${btn}</button>${sg ? `<button class="btn ghost" id="again">Play again</button>` : ''}</div></div></div>`;
+      runFanCounter();
       overlay.querySelector('#next').onclick = () => {
         overlay.innerHTML = '';
         if (sg) { handle.over = true; location.hash = `#story/${cfg.story}?done=1`; return; }
@@ -647,14 +731,37 @@ function startGame(viewRoot, cfg) {
     return `<span class="cn">莊</span> Next dealer: <b>${who}</b> (${why}).`;
   }
 
+  // Fan won by each player over the whole game.
+  function tallyHTML() {
+    const order = [0, 1, 2, 3].sort((a, b) => V.tally[b].fan - V.tally[a].fan);
+    return `<table class="fan-table tally"><thead><tr><th>Fan count</th><th>Hands won</th><th>Best hand</th><th>Total fan</th></tr></thead><tbody>${order.map((s) => { const t = V.tally[s]; return `<tr class="${s === 0 ? 'you' : ''}"><td>${names[s]}</td><td>${t.wins}</td><td>${t.wins ? `${t.best} 番` : '–'}</td><td>${t.fan} 番</td></tr>`; }).join('')}</tbody></table>`;
+  }
+
+  function showClimbEnd() {
+    const won = cameFirst(), last = cfg.climb === CLIMB.length - 1;
+    const tied = !won && game.scores[0] === Math.max(...game.scores);
+    if (won) chime([523, 659, 784, 1047]);
+    overlay.innerHTML = `<div class="modal"><div class="sheet">
+      <h2>${won ? (last ? '🏆 You bested the aunties!' : `Table ${cfg.climb + 1} beaten!`) : tied ? 'So close: nobody came out ahead' : 'Not this time'}</h2>
+      <p class="sub">Table ${cfg.climb + 1} of ${CLIMB.length}: ${stage.title}</p>
+      <div class="story-outro">${avatar(stage.host || 'nainai')}<p>${won ? stage.win : `You need first place, on your own, to move up. You keep your spot at this table, and ${last ? 'the aunties are' : 'new faces are'} ready for another game.`}</p></div>
+      ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
+      ${tallyHTML()}
+      <div class="row">${won ? `<a class="btn primary" href="#climb">${last ? 'See your climb' : 'Up to the next table'}</a>` : '<button class="btn primary" id="again">Try again</button><a class="btn ghost" href="#climb">Back to the climb</a>'}</div></div></div>`;
+    const again = overlay.querySelector('#again');
+    if (again) again.onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, climbGame()); };
+  }
+
   function showMatchEnd() {
     if (V.dead || cfg.story) return;
+    if (stage) return showClimbEnd();
     const order = [0, 1, 2, 3].sort((a, b) => game.scores[b] - game.scores[a]);
     const place = order.indexOf(0);
     overlay.innerHTML = `<div class="modal"><div class="sheet">
       <h2>${['You came first!', 'Second place', 'Third place', 'Fourth place'][place]}</h2>
       <p class="sub">${game.handNo} hand${game.handNo === 1 ? '' : 's'} played against ${LEVELS[cfg.level].label} bots</p>
       ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
+      ${tallyHTML()}
       <p class="small next-deal">${nextDealText()}</p>
       <div class="row"><button class="btn primary" id="again">Play again</button><a class="btn ghost" href="#">Menu</a></div></div></div>`;
     // The deal carries on the traditional way: game.dealer already holds who deals next (the same dealer
@@ -664,9 +771,10 @@ function startGame(viewRoot, cfg) {
 
   // Story intro, then play.
   (async () => {
-    if (cfg.storyGame?.intro) {
+    const intro = cfg.storyGame || (stage && !cfg.resume ? { intro: stage.intro, introBy: stage.host } : null);
+    if (intro?.intro) {
       await new Promise((r) => {
-        overlay.innerHTML = `<div class="modal"><div class="sheet small"><div class="story-outro">${avatar(cfg.storyGame.introBy || 'nainai')}<p>${cfg.storyGame.intro}</p></div><div class="row"><button class="btn primary" id="go">Let's play</button></div></div></div>`;
+        overlay.innerHTML = `<div class="modal"><div class="sheet small"><div class="story-outro">${avatar(intro.introBy || 'nainai')}<p>${intro.intro}</p></div><div class="row"><button class="btn primary" id="go">Let's play</button></div></div></div>`;
         overlay.querySelector('#go').onclick = () => { overlay.innerHTML = ''; r(); };
       });
     }
@@ -712,6 +820,7 @@ function startGame(viewRoot, cfg) {
       unpause();
       game.abort();
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', primeSpeech);
       unTipFlowers();
       root.remove();
       if (live === handle) live = null;

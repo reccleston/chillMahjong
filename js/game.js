@@ -29,6 +29,12 @@ export class Game {
     this.dealer = opts.dealer || 0; // who deals first (a new game carries on from the last one)
     this.roundWind = 0;
     this.handNo = 0;
+    this.startDealer = this.dealer;
+    // Pick a saved match back up between hands (see res.next in playMatch).
+    if (opts.resume) {
+      const { scores, dealer, roundWind, handNo, startDealer } = opts.resume;
+      Object.assign(this, { scores: scores.slice(), dealer, roundWind, handNo, startDealer });
+    }
     this.listeners = [];
     this.over = false;
     this.aborted = false;
@@ -53,7 +59,7 @@ export class Game {
 
   async playMatch() {
     this.emit('matchStart');
-    const startDealer = this.dealer;
+    const startDealer = this.startDealer;
     for (;;) {
       const res = await this.playHand();
       if (this.aborted) return;
@@ -70,6 +76,7 @@ export class Game {
       }
       if (this.handNo >= 40) matchOver = true; // a safety stop for very long dealer streaks
       res.matchOver = matchOver;
+      res.next = { scores: this.scores.slice(), dealer, roundWind: round, handNo: this.handNo, startDealer };
       await this.waitHook('handEnd', res);
       if (this.aborted) return;
       this.dealer = dealer;

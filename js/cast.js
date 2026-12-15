@@ -2,22 +2,23 @@
 
 import { spriteSVG } from './sprites.js';
 
+// voice and pitch: how each person sounds when calls are spoken aloud.
 export const CAST = {
   you: { name: 'You', cn: '你', color: '#3b6e8f' },
-  nainai: { name: 'Grandma', cn: '奶', color: '#a8322a' },
-  lily: { name: 'Cousin Lily', cn: '莉', color: '#7b3fa0' },
-  tao: { name: 'Little Tao', cn: '淘', color: '#2f7a5f' },
-  kai: { name: 'Neighbor Kai', cn: '凱', color: '#8a6d1d' },
-  bao: { name: 'Uncle Bao', cn: '寶', color: '#1d6e8a' },
-  wen: { name: 'Grandpa Wen', cn: '文', color: '#5a7a2a' },
-  ho: { name: 'Mr. Ho', cn: '何', color: '#6b4a8a' },
-  chan: { name: 'Master Chan', cn: '陳', color: '#4a6b3a' },
-  yip: { name: 'Miss Yip', cn: '葉', color: '#8a3b5a' },
-  ng: { name: 'Old Ng', cn: '吳', color: '#5b5f6e' },
-  mei: { name: 'Auntie Mei', cn: '梅', color: '#b03a6a' },
-  fong: { name: 'Auntie Fong', cn: '芳', color: '#b5651d' },
-  lan: { name: 'Auntie Lan', cn: '蘭', color: '#2b5c9e' },
-  xiongdi: { name: 'Xiōngdì', cn: '兄', color: '#c0392b' },
+  nainai: { name: 'Grandma', cn: '奶', color: '#a8322a', voice: 'girl', pitch: 0.9 },
+  lily: { name: 'Cousin Lily', cn: '莉', color: '#7b3fa0', voice: 'girl', pitch: 1.12 },
+  tao: { name: 'Little Tao', cn: '淘', color: '#2f7a5f', voice: 'boy', pitch: 1.35 },
+  kai: { name: 'Neighbor Kai', cn: '凱', color: '#8a6d1d', voice: 'boy', pitch: 1.05 },
+  bao: { name: 'Uncle Bao', cn: '寶', color: '#1d6e8a', voice: 'boy', pitch: 0.9 },
+  wen: { name: 'Grandpa Wen', cn: '文', color: '#5a7a2a', voice: 'boy', pitch: 0.78 },
+  ho: { name: 'Mr. Ho', cn: '何', color: '#6b4a8a', voice: 'boy', pitch: 0.95 },
+  chan: { name: 'Master Chan', cn: '陳', color: '#4a6b3a', voice: 'boy', pitch: 0.85 },
+  yip: { name: 'Miss Yip', cn: '葉', color: '#8a3b5a', voice: 'girl', pitch: 1.05 },
+  ng: { name: 'Old Ng', cn: '吳', color: '#5b5f6e', voice: 'boy', pitch: 0.75 },
+  mei: { name: 'Auntie Mei', cn: '梅', color: '#b03a6a', voice: 'girl', pitch: 1 },
+  fong: { name: 'Auntie Fong', cn: '芳', color: '#b5651d', voice: 'girl', pitch: 0.93 },
+  lan: { name: 'Auntie Lan', cn: '蘭', color: '#2b5c9e', voice: 'girl', pitch: 0.88 },
+  xiongdi: { name: 'Xiōngdì', cn: '兄', color: '#c0392b', voice: 'boy', pitch: 1 },
 };
 
 /** Xiōngdì 兄弟, "bro": plays his own pung-loving way, whatever the difficulty. */

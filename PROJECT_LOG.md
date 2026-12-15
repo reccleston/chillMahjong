@@ -2,6 +2,37 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-15: v0.9.0, The Climb, voices, and clearer results
+
+**What changed**
+- The Climb (`js/climb.js`, `js/climbpage.js`, `#climb`): nine tables, from three Easy bots to the three aunties,
+  mixing levels at one table (`cfg.levels`). The length is picked once; players, seats and minimum fan are rolled
+  per try (0 at tables 1-3, 0 or 1 at 4-6, 1 or 3 at 7-9). Moving up needs sole first place. Bro only fills
+  Normal seats, since that's his strength; the aunties only appear in Auntie seats.
+- Saving: `res.next` holds the score, dealer, round and hand number between hands, and `Game` takes
+  `opts.resume`. The climb saves when a hand's result appears, so closing the app there loses nothing.
+- Voices: each character has a `voice` (girl or boy) and `pitch`. `speak()` looks for a matching device voice by
+  name, else shifts the pitch. Apple only ships one Cantonese voice (Sinji, female), so boys are pitched down there.
+  Your own voice is a setting (default: standard). Spoken calls are now on by default and get switched on once for
+  existing players who have sound on.
+- Tips: × or Hide hint keeps tips away for the rest of the game; Hint brings them back.
+- Dealing in: a full-table 出銃 moment with the tile, a pulsing red tile in the pond, a falling chime, and a red
+  box at the top of the results.
+- Fan: a counter on every hand's result (draws too), and a tally per player at the end of a game.
+- Game lengths are explained on the Play, Settings and Climb pages. Grandma's story is now called lessons, so it
+  isn't confused with the Climb.
+
+**Why**
+- The owner's list of requests, plus a note that the game lengths were unclear.
+
+**Tested**
+- Hands per length with Normal bots: East round 4-9, median 5 (40 games); full game 19-23, median 20 (10 games).
+- `node tools/sim.mjs` for 200 mixed hands at 0 fan and 60 at 3 fan: no problems. 4,500 rolled setups: no repeats.
+- Browser, with staged hands: reload on the results screen kept the score; a loss and a draw kept the table; wins
+  ran from table 2 to the end and the finished page. Tips hide and return. In a real game, spoken calls used the
+  caller's voice (recorded, not heard). 375x812, 844x390 and desktop. No console errors.
+- Not tested: winning the climb by real play, and speech on an iPhone.
+
 ## 2026-12-14: v0.8.1, random opponents from the whole cast
 
 **What changed**

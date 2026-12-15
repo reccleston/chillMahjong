@@ -89,3 +89,12 @@ export function wireTooltips(root, selector, contentFor, opts = {}) {
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** What each game length means. Hand counts measured with bot games. */
+export const LENGTHS = {
+  one: { label: 'One hand', text: 'A single deal. It ends as soon as someone wins or the wall runs out. Quickest.' },
+  east: { label: 'East round', text: 'Everyone gets a turn as dealer, and points add up. At least 4 hands, usually 5 or 6, because a dealer who wins (or a draw) deals again.' },
+  full: { label: 'Full game', text: 'Four rounds: East, South, West, then North. Everyone deals in each round. At least 16 hands, usually around 20.' },
+};
+export const lengthHelp = (sel) => `<dl class="len-help">${Object.entries(LENGTHS).map(([k, l]) => `<div data-len="${k}" class="${k === sel ? 'on' : ''}"><dt>${l.label}</dt><dd>${l.text}</dd></div>`).join('')}</dl>`;
+export function markLength(root, sel) { root.querySelectorAll('.len-help [data-len]').forEach((d) => d.classList.toggle('on', d.dataset.len === sel)); }

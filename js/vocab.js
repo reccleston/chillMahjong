@@ -453,19 +453,43 @@ if (typeof window !== 'undefined' && window.speechSynthesis) {
 }
 export const canSpeak = () => typeof window !== 'undefined' && !!window.speechSynthesis;
 
-/** Say Chinese text. lang: 'yue' (Cantonese) or 'zh' (Mandarin). */
-export function speak(text, lang = 'yue') {
+// Devices don't say whether a voice is male or female, so go by the names Apple, Microsoft and Google use.
+const VOICE_NAMES = {
+  girl: /female|sin-?ji|ting-?ting|mei-?jia|yu-?shu|shanshan|lili|hiugaai|hiumaan|tracy|huihui|yaoyao|xiao(?!dong)|hanhan|yating|flo\b|sandy|shelley|grandma|google/i,
+  boy: /\bmale|aasing|li-?mu|binbin|bobo|han\b|wanlung|danny|kangkang|yun(xi|yang|jian|jhe|feng|hao|ze|xia)|zhiwei|eddy|reed|rocko|grandpa/i,
+};
+
+/**
+ * Say Chinese text. lang: 'yue' (Cantonese) or 'zh' (Mandarin).
+ * who: { voice: 'girl' | 'boy', pitch } picks a matching voice; if the device has none, the pitch is moved instead.
+ */
+export function speak(text, lang = 'yue', who = {}) {
   if (!canSpeak()) return false;
   if (!voices.length) loadVoices();
   const want = lang === 'yue' ? ['zh-HK', 'yue'] : ['zh-CN', 'zh-TW', 'cmn'];
-  const v = voices.find((x) => want.some((w) => x.lang.replace('_', '-').startsWith(w)));
+  // Apple's novelty voices (Eddy, Flo and friends) sound robotic, so they come last.
+  const novelty = (x) => /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i.test(x.name);
+  const all = voices.filter((x) => want.some((w) => x.lang.replace('_', '-').startsWith(w))).sort((a, b) => novelty(a) - novelty(b));
+  const match = VOICE_NAMES[who.voice] && all.find((x) => VOICE_NAMES[who.voice].test(x.name));
+  const v = match || all[0];
   const u = new SpeechSynthesisUtterance(text);
   u.lang = v ? v.lang : want[0];
   if (v) u.voice = v;
   u.rate = 0.85;
+  // Chinese voices are mostly female: without a male one, a low pitch stands in for a boy's voice.
+  const shift = match || !who.voice ? 1 : who.voice === 'boy' ? 0.55 : 1.2;
+  u.pitch = Math.max(0.1, Math.min(2, shift * (who.pitch || 1)));
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
   return true;
+}
+
+/** iPhones only allow speech after a tap has started some, so the first tap says nothing, quietly. */
+export function primeSpeech() {
+  if (!canSpeak()) return;
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  speechSynthesis.speak(u);
 }
 
 // ------------------------------------------------------------ definitions on hover/tap

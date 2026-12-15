@@ -1,16 +1,18 @@
 // chillMahjong: app shell, menu, settings and the simple hash router.
 
 import { installSprite, tileHTML } from './tiles.js';
-import { settings, setSetting, applySettings, stats, resetStory } from './store.js';
+import { settings, setSetting, applySettings, stats, resetStory, climb } from './store.js';
 import { mountPlay, resumeHash, liveGameInfo } from './play.js';
 import { mountRules } from './rulespage.js';
 import { mountTiles } from './gallery.js';
 import { mountStory } from './story.js';
+import { mountClimb } from './climbpage.js';
+import { CLIMB } from './climb.js';
 import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS, speak } from './vocab.js';
-import { topbar, seg, wireSegs, wireTooltips } from './ui.js';
+import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.8.1';
+export const APP_VERSION = '0.9.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -19,6 +21,7 @@ const VIEWS = {
   '': mountMenu,
   play: mountPlay,
   story: mountStory,
+  climb: mountClimb,
   rules: mountRules,
   tiles: mountTiles,
   words: mountWords,
@@ -57,8 +60,9 @@ function mountMenu(root) {
       <div class="brand-tiles">${[31, 27, 9, 22, 32].map((t) => tileHTML(t)).join('')}</div>
     </div>
     <nav class="menu-cards">
-      ${(() => { const g = liveGameInfo(); return g ? `<a class="card big resume" href="${g.hash}"><span class="ic">續</span><b>Resume your game</b><small>${g.story ? 'Your table with Grandma' : 'Your hand is waiting, just as you left it'}</small></a>` : ''; })()}
-      <a class="card big" href="#story"><span class="ic">茶</span><b>Learn with Grandma</b><small>Story mode: start here if you're new</small></a>
+      ${(() => { const g = liveGameInfo(); return g ? `<a class="card big resume" href="${g.hash}"><span class="ic">續</span><b>Resume your game</b><small>${g.climb != null ? `Table ${g.climb + 1} of the climb` : g.story ? 'Your table with Grandma' : 'Your hand is waiting, just as you left it'}</small></a>` : ''; })()}
+      <a class="card big" href="#story"><span class="ic">茶</span><b>Learn with Grandma</b><small>Nine short lessons: start here if you're new</small></a>
+      <a class="card big" href="#climb"><span class="ic">登</span><b>The Climb</b><small>${climb().done ? 'You bested the aunties!' : climb().length ? `Story mode: you're at table ${climb().table + 1} of ${CLIMB.length}` : 'Story mode: beat nine tables to reach the aunties'}</small></a>
       <a class="card big" href="#play"><span class="ic">胡</span><b>Play</b><small>Against bots: Easy, Normal, Hard or Auntie</small></a>
       <a class="card" href="#rules"><span class="ic">規</span><b>Rules</b><small>How it all works, with animations</small></a>
       <a class="card" href="#tiles"><span class="ic">牌</span><b>Tiles &amp; Sets</b><small>Every tile, and the sets they make</small></a>
@@ -85,6 +89,7 @@ function mountSettings(root) {
       <h2>Table rules</h2>
       <label>Game length</label>
       ${seg('length', [{ v: 'one', label: 'One hand' }, { v: 'east', label: 'East round', sub: '4+ hands' }, { v: 'full', label: 'Full game', sub: '16+ hands' }], s.length)}
+      ${lengthHelp(s.length)}
       <label>Minimum fan to win</label>
       ${seg('minFan', [{ v: 0, label: '0', sub: 'any hand' }, { v: 1, label: '1' }, { v: 3, label: '3', sub: 'classic' }], s.minFan)}
       <p class="hint">Fan are points for special features of a hand. With 0, any complete hand wins: best for learning.</p>
@@ -104,13 +109,15 @@ function mountSettings(root) {
         ${seg('lang-yue', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], (s.voiceLang || 'yue') === 'yue')}
         <label><span class="cn">普</span> Mandarin: 碰! 吃! 槓! 胡了! 自摸!</label>
         ${seg('lang-zh', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.voiceLang === 'zh')}
-        <button class="btn ghost sm" id="hear-call">🔊 Hear a call</button>
+        <label>Your own voice</label>
+        ${seg('myVoice', [{ v: 'girl', label: 'Girl' }, { v: 'boy', label: 'Boy' }, { v: 'none', label: 'Standard' }], s.myVoice)}
+        <div class="hear"><button class="btn ghost sm" data-hear="girl">🔊 Hear a girl's call</button><button class="btn ghost sm" data-hear="boy">🔊 Hear a boy's call</button></div>
       </div>
-      <p class="hint">One language at a time: switching one on switches the other off. Uses your device's Chinese voice, if it has one. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
+      <p class="hint">Each character calls in their own girl's or boy's voice. One language at a time: switching one on switches the other off. Uses your device's Chinese voices; if it only has one, the pitch is raised or lowered instead. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
     </section>
     <section class="panel">
-      <h2>Story</h2>
-      <button class="btn ghost" id="reset-story">Reset story progress</button>
+      <h2>Lessons</h2>
+      <button class="btn ghost" id="reset-story">Reset lesson progress</button>
     </section>
   </div>`;
   // The two language rows always hold opposite values.
@@ -127,13 +134,13 @@ function mountSettings(root) {
       return;
     }
     setSetting(k, v);
+    if (k === 'length') markLength(root, v);
     if (k === 'voice') root.querySelector('.voice-langs').classList.toggle('off', !v);
   });
-  root.querySelector('#hear-call').onclick = () => {
-    const lang = settings().voiceLang || 'yue';
-    speak(lang === 'yue' ? '食糊' : '胡了', lang);
-  };
-  root.querySelector('#reset-story').onclick = (e) => { resetStory(); e.target.textContent = 'Story progress cleared'; };
+  root.querySelectorAll('[data-hear]').forEach((b) => {
+    b.onclick = () => speak('碰', settings().voiceLang || 'yue', { voice: b.dataset.hear });
+  });
+  root.querySelector('#reset-story').onclick = (e) => { resetStory(); e.target.textContent = 'Lesson progress cleared'; };
 }
 
 installSprite();
