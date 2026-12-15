@@ -10,18 +10,15 @@ import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
 import { topbar, seg, wireSegs, sleep, wireTooltips, lengthHelp, markLength } from './ui.js';
 import { CLIMB, climbGame, saveClimbMatch, settleClimb } from './climb.js';
 import { clack as clackRaw, chime as chimeRaw } from './sound.js';
+import { callOut, loadCalls } from './calls.js';
+import { celebrate } from './fireworks.js';
+import { fitBoard } from './boardfit.js';
 import { STORY_GAMES } from './storydata.js';
-import { fanCN, speak, primeSpeech } from './vocab.js';
+import { fanCN, primeSpeech } from './vocab.js';
 
 const POS = ['me', 'right', 'top', 'left'];
 const CALL_CN = { pung: '碰', chow: '吃', kong: '槓', win: '胡', zimo: '自摸', flower: '花' };
 const CALL_EN = { pung: 'Pung!', chow: 'Chow!', kong: 'Kong!', win: 'Hu! Win', zimo: 'Zimo! Self-drawn', flower: 'Flower' };
-// What players say aloud. Cantonese: 上 "seung" for a chow, 食糊 "sik wu" for a win.
-// Mandarin: 吃 "chī" for a chow, 胡了 "hú le" for a win.
-const CALL_SAY = {
-  yue: { pung: '碰', chow: '上', kong: '槓', win: '食糊', zimo: '自摸' },
-  zh: { pung: '碰', chow: '吃', kong: '槓', win: '胡了', zimo: '自摸' },
-};
 
 // The game in progress, kept (paused) while the player looks at other pages.
 let live = null;
@@ -127,7 +124,10 @@ function startGame(viewRoot, cfg) {
   };
   const stage = cfg.climb != null ? CLIMB[cfg.climb] : null;
   const autoTips = () => V.coach && !V.tipsHidden;
-  if (settings().voice && settings().sound) document.addEventListener('click', primeSpeech, { once: true });
+  if (settings().voice) {
+    if (settings().voiceLang === 'yue') document.addEventListener('click', primeSpeech, { once: true });
+    else loadCalls([settings().myVoice, ...cfg.cast]); // ready before the first call
+  }
   const human = {
     decideTurn(game, seat, opts) {
       return new Promise((res) => {
@@ -271,6 +271,7 @@ function startGame(viewRoot, cfg) {
       held.forEach((s, i) => setTimeout(() => !V.dead && banner(s, 'flower'), i * 450));
     };
     if (V.dead) return;
+    V.winner = null;
     render();
     const wrap = root.querySelector('.table-wrap');
     const compass = tableEl.querySelector('.compass');
@@ -354,10 +355,7 @@ function startGame(viewRoot, cfg) {
     el.className = `banner b-${POS[seat]} t-${type}`;
     el.innerHTML = `${CALL_CN[type] || ''}<small>${CALL_EN[type] || type}</small>`;
     fxEl.appendChild(el);
-    const lang = settings().voiceLang === 'zh' ? 'zh' : 'yue';
-    if (settings().voice && CALL_SAY[lang][type] && onScreen()) {
-      speak(CALL_SAY[lang][type], lang, seat === 0 ? { voice: settings().myVoice } : CAST[cast[seat]]);
-    }
+    if (settings().voice && onScreen()) callOut(seat === 0 ? settings().myVoice : cast[seat], type);
     setTimeout(() => el.remove(), 1400);
   }
 
@@ -378,8 +376,8 @@ function startGame(viewRoot, cfg) {
   function oppHTML(s) {
     const p = game.p[s];
     const w = game.seatWind(s);
-    return `<div class="opp opp-${POS[s]} ${game.turn === s ? 'active' : ''}">
-      <div class="who">${avatar(cast[s])}<div class="nm"><b>${names[s]}</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
+    return `<div class="opp opp-${POS[s]} ${game.turn === s && V.winner == null ? 'active' : ''} ${V.winner === s ? 'winner' : ''}">
+      <div class="who">${avatar(cast[s])}<div class="nm"><b>${names[s]}</b><small>${s === game.dealer ? '<span class="dl">莊</span> ' : ''}<span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? ' · dealer' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
       <div class="opp-tiles"><span class="count">${tileHTML(-1)}<b>×${p.hand.length}</b></span>${p.melds.map((m) => meldHTML(m)).join('')}${flowersHTML(p.flowers)}</div>
     </div>`;
   }
@@ -437,7 +435,7 @@ function startGame(viewRoot, cfg) {
       else b.push(`<span class="prompt">${o.claimed ? 'Choose a tile to discard' : 'Your turn: tap a tile, then Discard'}</span>`);
       b.push(`<button class="btn ghost" data-act="hint">${V.advice ? 'Hide hint' : 'Hint'}</button>`);
     } else if (!V.claim) {
-      const who = game.turn != null && game.turn !== 0 ? names[game.turn] : '';
+      const who = V.winner == null && game.turn != null && game.turn !== 0 ? names[game.turn] : '';
       b.push(`<span class="prompt dim">${who ? `${who} is thinking…` : ''}</span>`);
     }
     return b.join('');
@@ -494,7 +492,7 @@ function startGame(viewRoot, cfg) {
         </div>
         ${pondHTML(1)}${pondHTML(0)}
       </div>
-      <div class="me ${game.turn === 0 ? 'active' : ''}">
+      <div class="me ${game.turn === 0 && V.winner == null ? 'active' : ''} ${V.winner === 0 ? 'winner' : ''}">
         <div class="me-row">
           <div class="who">${avatar('you')}<div class="nm"><b>You</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
           <div class="my-melds">${me.melds.map((m) => meldHTML(m, false)).join('')}${flowersHTML(me.flowers)}</div>
@@ -505,7 +503,29 @@ function startGame(viewRoot, cfg) {
         <div class="actions">${actionsHTML()}</div>
       </div>
       ${claimHTML()}`;
+    sizeBoard();
   }
+
+  // Size the discards and the wall to the free space. Within a hand they only ever shrink (a tip opening, or an
+  // unusually long hand), so the board doesn't jump about; a new hand, a resize or hiding tips starts afresh.
+  let fit = null;
+  function sizeBoard() {
+    const box = tableEl.querySelector('.center');
+    const w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return;
+    const most = Math.max(...game.p.map((p) => p.discards.filter((d) => !d.claimed).length));
+    const n = [10, 14, 18, 22].find((x) => most <= x) || 28;
+    const key = [innerWidth, innerHeight, game.handNo, V.tipsHidden].join();
+    if (fit && fit.key === key && fit.w === w && fit.h <= h && fit.n === n) return;
+    const hand = tableEl.querySelector('.hand .tile')?.offsetWidth || 40;
+    const f = fitBoard(w, h, n, Math.max(34, Math.min(54, hand)));
+    if (fit && fit.key === key && f.pw > fit.pw) return;
+    fit = { key, w, h, n, pw: f.pw };
+    const set = (k, v) => tableEl.style.setProperty(k, v);
+    set('--pw', `${f.pw}px`); set('--cw', `${f.cw}px`); set('--side', f.side); set('--long', f.long);
+  }
+  const onResize = () => { if (!V.dead && root.isConnected && game.p) sizeBoard(); };
+  window.addEventListener('resize', onResize);
 
   // ----------------------------------------------------------- input
 
@@ -642,7 +662,7 @@ function startGame(viewRoot, cfg) {
 
   // You threw the winning tile: stop, show the tile large, and say whose hand it finished.
   async function dealtInMoment(res) {
-    await sleep(700);
+    await sleep(1900); // the winner's fireworks first
     if (V.dead) return;
     chime([392, 311, 233]);
     const el = document.createElement('div');
@@ -658,6 +678,7 @@ function startGame(viewRoot, cfg) {
     V.preDeal = true; // the next hand's flowers wait for its deal
     const gaveIt = !res.drawGame && res.from === 0; // you threw the tile that someone won on
     V.fatal = gaveIt;
+    V.winner = res.drawGame ? null : res.winner;
     if (!res.drawGame) {
       const t = V.tally[res.winner];
       t.wins++; t.fan += res.score.fan; t.best = Math.max(t.best, res.score.fan);
@@ -673,8 +694,9 @@ function startGame(viewRoot, cfg) {
       if (res.winner === broSeat) broSay(res.selfDraw ? 'zimo' : 'win');
       else if (broSeat && res.winner === 0) broSay('lose');
       render();
+      celebrate(fxEl, tableEl.querySelector('.winner'));
       if (gaveIt) await dealtInMoment(res);
-      else await sleep(1300);
+      else await sleep(2500);
     }
     V.fatal = false;
     if (V.dead) return;
@@ -821,6 +843,7 @@ function startGame(viewRoot, cfg) {
       game.abort();
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('click', primeSpeech);
+      window.removeEventListener('resize', onResize);
       unTipFlowers();
       root.remove();
       if (live === handle) live = null;

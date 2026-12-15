@@ -44,6 +44,10 @@ in Safari, then Share → Add to Home Screen.
   - Length (explained on the Play page): **One hand** is a single deal; **East round** gives everyone a turn as
     dealer (4+ hands, usually 5 or 6); **Full game** is four rounds (16+ hands, usually around 20). Minimum fan
     to win: 0, 1 or 3.
+  - The board fills the space: discards and the wall are sized to the largest that fits the screen, and shrink only
+    when a long hand or an open tip needs the room.
+  - A win lights up the winner's card with a pulsing gold border, golden fireworks and sparkles (just the border if
+    the device has Reduce Motion on).
   - Throwing the winning tile stops the game for a moment: your tile is shown large with 出銃, and the results
     open with a red "You handed … the win" box.
   - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.
@@ -74,10 +78,12 @@ in Safari, then Share → Add to Home Screen.
   text. Hover or tap for the meaning; click or tap again to open its card and animation in a pop-up over the
   page, and ‹ Back closes it right where you were (same story page, same game). Calls show as
   碰 Pung!, 吃 Chow!, 槓 Kong!, 胡 Hu! and 自摸 Zimo!; the ready status says 聽牌; the fan list on the
-  results screen and in the Rules shows each item's Chinese name. Calls are spoken aloud in
-  each character's own girl's or boy's voice (Settings turns this off, and picks your own), in Cantonese
-  or Mandarin (Settings has a toggle for each; switching one on switches the other off; Cantonese says 上 and
-  食糊, Mandarin 吃 and 胡了).
+  results screen and in the Rules shows each item's Chinese name. Calls are spoken aloud
+  (Settings turns this off). Mandarin, the default, has a performed voice for each character, some happy and hopeful,
+  some cocky and competitive, plus a girl's or boy's voice for you. Cantonese uses the device's own voice. Settings
+  has a toggle for each; switching one on switches the other off (Cantonese says 上 and 食糊, Mandarin 吃 and 胡了).
+- **Voice credit**: the Mandarin calls are AI-performed, not recordings of people, made with Qwen3-TTS (Apache 2.0).
+  See `tools/voices/README.md`.
 - **Sound**: tile clicks and chimes come only from a game on screen. The learning animations are silent, and a
   game left open in another tab stays quiet.
 - **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
@@ -127,6 +133,9 @@ points per level.
 | `js/cast.js`, `js/sprites.js` | The characters, table seating, and their pixel portraits |
 | `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
 | `js/play.js` | The table screen |
+| `js/boardfit.js` | Works out the largest discard tiles and wall that fit |
+| `js/fireworks.js` | The winner's golden fireworks and sparkles |
+| `js/calls.js`, `js/callclips.js`, `audio/calls/` | Spoken calls: who says what, where each call sits in a sound file, and the files |
 | `js/story.js`, `js/storydata.js` | The lessons: runner and chapters (a puzzle with `autoNext: true` moves on by itself once solved) |
 | `js/rulespage.js`, `js/stage.js` | Rules page and the little animation engine |
 | `js/gallery.js` | Tiles & Sets |
@@ -134,5 +143,6 @@ points per level.
 | `js/app.js`, `js/ui.js`, `js/store.js`, `js/sound.js`, `js/cast.js` | Shell, helpers, saved settings, sounds, characters |
 | `sw.js`, `manifest.webmanifest` | Offline support and Home Screen install |
 | `tools/sim.mjs` | Headless bot-vs-bot test |
+| `tools/voices/` | How the Mandarin calls were made (not needed to play) |
 
 Settings and story progress are saved in the browser on this device only.

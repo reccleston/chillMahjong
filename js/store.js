@@ -4,7 +4,7 @@ const KEY = 'chillMahjong.v1';
 /** The Climb (js/climb.js): the length is fixed for the run; match holds the score between hands. */
 export const freshClimb = () => ({ length: null, table: 0, tries: 0, setup: null, match: null, done: false });
 const DEFAULTS = {
-  settings: { level: 'normal', speed: 'normal', length: 'one', minFan: 0, labels: true, sound: true, voice: true, voiceLang: 'yue', myVoice: 'none', coach: false },
+  settings: { level: 'normal', speed: 'normal', length: 'one', minFan: 0, labels: true, sound: true, voice: true, voiceLang: 'zh', myVoice: 'girl', clips: true, coach: false },
   story: { done: {} },
   stats: { hands: 0, wins: 0, best: 0 },
   climb: freshClimb(),
@@ -17,6 +17,11 @@ function load() {
   // Spoken calls used to be off by default. Now that each character has a voice, turn them on once for
   // players who keep sound on; switching them off in Settings sticks after that.
   if (data.settings && !data.settings.myVoice) data.settings.voice = data.settings.sound !== false;
+  // The performed calls (audio/calls) are Mandarin, so move everyone over once; Cantonese can be picked again.
+  if (data.settings && !data.settings.clips) {
+    Object.assign(data.settings, { clips: true, voiceLang: 'zh' });
+    if (!['girl', 'boy'].includes(data.settings.myVoice)) data.settings.myVoice = 'girl';
+  }
   for (const k of Object.keys(DEFAULTS)) data[k] = Object.assign({}, DEFAULTS[k], data[k]);
   return data;
 }

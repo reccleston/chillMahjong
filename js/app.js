@@ -9,10 +9,11 @@ import { mountStory } from './story.js';
 import { mountClimb } from './climbpage.js';
 import { CLIMB } from './climb.js';
 import { mountWords, openWordCard } from './vocabpage.js';
-import { glossify, termTip, GLOSS_AREAS, speak } from './vocab.js';
+import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
+import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.9.0';
+export const APP_VERSION = '0.10.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -106,14 +107,14 @@ function mountSettings(root) {
       ${seg('voice', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.voice)}
       <div class="voice-langs ${s.voice ? '' : 'off'}">
         <label><span class="cn">粵</span> Cantonese: 碰! 上! 槓! 食糊! 自摸!</label>
-        ${seg('lang-yue', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], (s.voiceLang || 'yue') === 'yue')}
+        ${seg('lang-yue', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.voiceLang === 'yue')}
         <label><span class="cn">普</span> Mandarin: 碰! 吃! 槓! 胡了! 自摸!</label>
-        ${seg('lang-zh', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.voiceLang === 'zh')}
+        ${seg('lang-zh', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.voiceLang !== 'yue')}
         <label>Your own voice</label>
-        ${seg('myVoice', [{ v: 'girl', label: 'Girl' }, { v: 'boy', label: 'Boy' }, { v: 'none', label: 'Standard' }], s.myVoice)}
+        ${seg('myVoice', [{ v: 'girl', label: 'Girl' }, { v: 'boy', label: 'Boy' }], s.myVoice)}
         <div class="hear"><button class="btn ghost sm" data-hear="girl">🔊 Hear a girl's call</button><button class="btn ghost sm" data-hear="boy">🔊 Hear a boy's call</button></div>
       </div>
-      <p class="hint">Each character calls in their own girl's or boy's voice. One language at a time: switching one on switches the other off. Uses your device's Chinese voices; if it only has one, the pitch is raised or lowered instead. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
+      <p class="hint">Mandarin calls are performed: each character has their own voice, some cheerful, some out to win. Cantonese uses your device's own voice, which sounds plainer. One language at a time: switching one on switches the other off. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
     </section>
     <section class="panel">
       <h2>Lessons</h2>
@@ -138,7 +139,7 @@ function mountSettings(root) {
     if (k === 'voice') root.querySelector('.voice-langs').classList.toggle('off', !v);
   });
   root.querySelectorAll('[data-hear]').forEach((b) => {
-    b.onclick = () => speak('碰', settings().voiceLang || 'yue', { voice: b.dataset.hear });
+    b.onclick = () => callOut(b.dataset.hear, ['pung', 'chow', 'kong', 'win', 'zimo'][Math.floor(Math.random() * 5)]);
   });
   root.querySelector('#reset-story').onclick = (e) => { resetStory(); e.target.textContent = 'Lesson progress cleared'; };
 }

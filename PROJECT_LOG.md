@@ -2,6 +2,38 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-15: v0.10.0, performed voices, a bigger board, and fireworks for the winner
+
+**What changed**
+- Voices: Mandarin calls are now clips performed by an AI voice model (Qwen3-TTS VoiceDesign, Apache 2.0), one voice
+  per character plus a girl and a boy for the player, 134 clips in all. Each person's calls come from a single take so
+  the voice stays the same; two takes of a call alternate where both came out well. Cantonese still uses the device voice.
+- Mandarin is now the default, and existing players are moved to it once. Your own voice is Girl or Boy.
+- Board: `js/boardfit.js` picks the largest discard tiles and wall that fit, stepping down at 10, 14, 18, 22 and 28
+  discards. The top and bottom discards use the full width.
+- Sideways phones: the top player's card is one line, and the tip sits under the left player's card.
+- Winner: gold border, fireworks and sparkles (`js/fireworks.js`), about 2.5 seconds before the results. On a
+  deal-in they come before the 出銃 moment. After a win, nobody else glows and "is thinking" goes away.
+- The 莊 mark comes first on a name card, so narrow cards never hide it.
+
+**Why**
+- The owner found the device voices robotic, the tiles hard to read, and wanted wins to feel like wins.
+
+**Decisions and findings**
+- No free recordings covered every call (only flat dictionary clips of 碰, 吃 and 胡), so the calls are generated.
+- The first batch said the right words, but everyone screamed at about 400 Hz, men included. Exclamation marks
+  together with strong emotion words cause it; using one or the other gives natural voices.
+
+**Tested**
+- macOS speech recognition on the finished clips; two that were misheard (chan and lan, 開槓) were dropped. All 134 clips
+  checked for level and clean cuts. Nobody has judged the acting by ear yet.
+- A real fast game: the right person's clip played for every call seen, with no fallback to the device voice.
+  Cantonese and both "Hear" buttons work.
+- Board at 1280×800, 820×1180, 533×745, 375×812 and 844×390 with up to 24 discards each: no overlaps. Past about 18
+  each, tiles can be smaller than in v0.9.0.
+- Wins by the player and opponents at pane size, 375×812 and 844×390. No console errors.
+- Not tested: sound on a real iPhone.
+
 ## 2026-12-15: v0.9.0, The Climb, voices, and clearer results
 
 **What changed**

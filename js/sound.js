@@ -16,6 +16,32 @@ function ac() {
 // Sounds only play in the tab the player is looking at.
 const quiet = () => !settings().sound || document.hidden;
 
+const buffers = new Map();
+/** Fetch and decode a sound file once. Resolves to null if it can't be played. */
+export function loadClip(url) {
+  if (!buffers.has(url)) {
+    buffers.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, no) => { const a = ac(); if (!a) no(new Error('no audio')); else a.decodeAudioData(b, ok, no); }))
+      .catch(() => { buffers.delete(url); return null; }));
+  }
+  return buffers.get(url);
+}
+let voiceSrc = null;
+/** Play part of a sound file (seconds), cutting off the clip before it. Resolves to false if it couldn't play. */
+export async function playClip(url, start, length) {
+  if (document.hidden) return true;
+  const buf = await loadClip(url);
+  const a = ac();
+  if (!buf || !a) return false;
+  try { voiceSrc?.stop(); } catch { /* already over */ }
+  const src = a.createBufferSource(); src.buffer = buf;
+  const g = a.createGain(); g.gain.value = 0.9;
+  src.connect(g).connect(a.destination);
+  src.start(0, start, length);
+  voiceSrc = src;
+  return true;
+}
+
 export function clack(strength = 1) {
   if (quiet()) return;
   const a = ac(); if (!a) return;
