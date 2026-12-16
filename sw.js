@@ -1,5 +1,5 @@
 // Offline cache for chillMahjong. Bump VERSION with APP_VERSION in js/app.js.
-const VERSION = '0.14.2';
+const VERSION = '0.14.3';
 const CACHE = `chillmahjong-${VERSION}`;
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
@@ -11,7 +11,8 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => // 'reload' skips the browser's own cache, which could hand back files from the version before.
+    c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

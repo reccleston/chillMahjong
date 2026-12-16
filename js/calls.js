@@ -4,7 +4,7 @@
 import { settings } from './store.js';
 import { CAST } from './cast.js';
 import { speak } from './vocab.js';
-import { loadClip, playClip } from './sound.js';
+import { loadClip, playClip, mixing } from './sound.js';
 import { CLIPS } from './callclips.js';
 
 // Cantonese: 上 "seung" for a chow, 食糊 "sik wu" for a win. Mandarin: 吃 "chī" and 胡了 "hú le".
@@ -18,8 +18,11 @@ const last = {};
 /** Get these people's voices ready, so the first call isn't late. */
 export function loadCalls(people) { people.forEach((who) => CLIPS[who] && loadClip(url(who))); }
 
-/** who: a cast id, or 'girl' / 'boy' for the player. type: pung, chow, kong, win, zimo or again (opponents only). */
-export async function callOut(who, type) {
+/**
+ * who: a cast id, or 'girl' / 'boy' for the player. type: pung, chow, kong, win, zimo or again (opponents only).
+ * asked: the player tapped a button to hear it, so it may use the device's voice even if that stops their music.
+ */
+export async function callOut(who, type, asked = false) {
   const lang = settings().voiceLang === 'yue' ? 'yue' : 'zh';
   const text = SAY[lang][type];
   if (!text) return;
@@ -30,5 +33,6 @@ export async function callOut(who, type) {
     last[key] = last[key] == null ? Math.floor(Math.random() * takes.length) : (last[key] + 1) % takes.length;
     if (await playClip(url(who), ...takes[last[key]])) return;
   }
+  if (mixing() && !asked) return;
   speak(text, lang, CAST[who] || { voice: who });
 }

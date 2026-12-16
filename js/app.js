@@ -8,14 +8,15 @@ import { mountTiles } from './gallery.js';
 import { mountStory } from './story.js';
 import { mountClimb } from './climbpage.js';
 import { mountOnline } from './onlinepage.js';
-import { canPickMix, soundSettingsChanged } from './sound.js';
+import { currentRoom } from './room.js';
+import { canPickMix, soundSettingsChanged, soundStatus } from './sound.js';
 import { CLIMB } from './climb.js';
 import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.14.2';
+export const APP_VERSION = '0.14.3';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -120,14 +121,19 @@ function mountSettings(root) {
       </div>
       ${canPickMix() ? `<label>Sound on this iPhone</label>
       ${seg('overSilent', [{ v: false, label: 'Mix with my music' }, { v: true, label: 'Ignore silent mode' }], s.overSilent)}
-      <p class="hint"><b>Mix with my music</b> plays the game over Spotify and other apps, but your iPhone mutes it in silent mode. <b>Ignore silent mode</b> always plays, but pauses your music. iPhones don't allow both.</p>` : ''}
+      <p class="hint"><b>Mix with my music</b> plays the game over Spotify and other apps, but your iPhone mutes it in silent mode. <b>Ignore silent mode</b> always plays, but pauses your music. iPhones don't allow both. Cantonese calls use the iPhone's own voice, which always stops music, so they stay silent while mixing.</p>` : ''}
       <p class="hint">Mandarin calls are performed: each character has their own voice, some cheerful, some out to win. Cantonese uses your device's own voice, which sounds plainer. One language at a time: switching one on switches the other off. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
     </section>
     <section class="panel">
       <h2>Lessons</h2>
       <button class="btn ghost" id="reset-story">Reset lesson progress</button>
     </section>
+    <p class="ver" id="status"></p>
   </div>`;
+  // For tracking down sound trouble on a phone.
+  const status = () => { root.querySelector('#status').textContent = `v${APP_VERSION} · ${soundStatus()}`; };
+  status();
+  const ticking = setInterval(() => (root.querySelector('#status') ? status() : clearInterval(ticking)), 1000);
   // The two language rows always hold opposite values.
   const setSeg = (name, val) => root.querySelectorAll(`.seg[data-name="${name}"] button`).forEach((b) => {
     const on = b.dataset.v === String(val);
@@ -147,7 +153,7 @@ function mountSettings(root) {
     if (k === 'voice') root.querySelector('.voice-langs').classList.toggle('off', !v);
   });
   root.querySelectorAll('[data-hear]').forEach((b) => {
-    b.onclick = () => callOut(b.dataset.hear, ['pung', 'chow', 'kong', 'win', 'zimo'][Math.floor(Math.random() * 5)]);
+    b.onclick = () => callOut(b.dataset.hear, ['pung', 'chow', 'kong', 'win', 'zimo'][Math.floor(Math.random() * 5)], true);
   });
   root.querySelector('#reset-story').onclick = (e) => { resetStory(); e.target.textContent = 'Lesson progress cleared'; };
 }
@@ -175,5 +181,14 @@ if (invite.get('join')) {
 route();
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // An installed app can stay open for days, so look for a new version whenever it comes back to the front, and switch
+  // to it once nobody is in the middle of something.
+  const hadOne = !!navigator.serviceWorker.controller;
+  let fresh = false;
+  const swap = () => { if (fresh && !liveGameInfo() && !currentRoom() && !location.hash.replace('#', '')) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadOne) { fresh = true; swap(); } });
+  window.addEventListener('hashchange', swap);
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
 }

@@ -2,6 +2,29 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.14.3, nothing left that should stop your music, and updates that arrive
+
+**What changed**
+- On iPhones set to mix with music, the game no longer uses the device's speaking voice at the table (Cantonese calls, the
+  silent warm-up on the first tap, and the fallback when a clip won't load). Buttons that play a voice still work.
+- The audio mode is set when the app opens, not at the first tap.
+- Updates: the app looks for a new version whenever it comes back to the front, and reloads into it on the home screen
+  when no game is on. New files skip the browser's cache, which could have saved old ones under a new version.
+- Settings ends with a line showing the version, audio mode and sound state.
+
+**Why**
+- On iOS 27.3 with v0.14.2 pushed, entering a Play game still stopped the owner's Spotify.
+
+**Decisions and findings**
+- WebKit's source: with the mode set to "ambient", Web Audio alone uses the category that mixes. Speech doesn't follow it
+  and stops other audio. So the cause was probably speech (Cantonese on) or an old copy of the app. Not confirmed which.
+
+**Tested**
+- With a stand-in for the iPhone's audio controls and Cantonese on: the speaking voice was never used during a game, and once
+  when a "hear" button was tapped.
+- A pretend new version: downloaded on returning to the app, held back while on another page, loaded on the home screen.
+- Not tested: a real iPhone.
+
 ## 2026-12-16: v0.14.2, seat winds on the results cards
 
 **What changed**
