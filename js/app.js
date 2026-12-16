@@ -9,14 +9,14 @@ import { mountStory } from './story.js';
 import { mountClimb } from './climbpage.js';
 import { mountOnline } from './onlinepage.js';
 import { currentRoom } from './room.js';
-import { canPickMix, soundSettingsChanged, soundStatus } from './sound.js';
+import { canPickMix, soundSettingsChanged, soundStatus, soundLog } from './sound.js';
 import { CLIMB } from './climb.js';
 import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.14.5';
+export const APP_VERSION = '0.14.6';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -132,6 +132,8 @@ function mountSettings(root) {
       <h2>Does the game stop your music?</h2>
       <p>This 3-minute test tries five ways of playing sound to find one your iPhone allows alongside your music.</p>
       <button class="btn ghost" id="soundtest">Set up the sound test</button>
+      <p>If it stops during a game, come straight here. The log shows what the sound was doing.</p>
+      <button class="btn ghost" id="soundlog">Show the sound log</button>
     </section>` : ''}
     <p class="ver" id="status"></p>
   </div>`;
@@ -139,6 +141,16 @@ function mountSettings(root) {
   if (st) st.onclick = () => {
     localStorage.setItem('chillMahjong.soundTest', '{}');
     st.parentNode.innerHTML = '<h2>Ready</h2><p><b>1.</b> Close this app fully: swipe it away in the app switcher.<br><b>2.</b> Start your music.<br><b>3.</b> Open the app again. The test starts by itself.</p>';
+  };
+  const sl = root.querySelector('#soundlog');
+  if (sl) sl.onclick = () => {
+    const text = `v${APP_VERSION} · ${soundStatus()}\n${soundLog()}`;
+    const pre = document.createElement('pre');
+    pre.className = 'soundlog'; pre.textContent = text;
+    const copy = document.createElement('button');
+    copy.className = 'btn ghost'; copy.textContent = 'Copy the log';
+    copy.onclick = () => navigator.clipboard.writeText(text).then(() => { copy.textContent = 'Copied'; }, () => {});
+    sl.replaceWith(copy, pre);
   };
   // For tracking down sound trouble on a phone.
   const status = () => { root.querySelector('#status').textContent = `v${APP_VERSION} · ${soundStatus()}`; };

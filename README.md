@@ -113,7 +113,8 @@ in Safari, then Share → Add to Home Screen.
   game left open in another tab stays quiet. On an iPhone (iOS 16.4 or
   later) the game's sounds mix with music from Spotify and other apps, but silent mode mutes them. Settings has a switch
   to play in silent mode instead, which pauses other apps' music: iPhones don't allow both. Cantonese calls use the iPhone's speaking voice, which always
-  stops music, so they're silent while mixing. The bottom of Settings shows the version and what the sound is doing.
+  stops music, so they're silent while mixing. The bottom of Settings shows the version and what the sound is doing,
+  and on iPhones there's a log of the last sound events.
 - **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
 
 ## Rules used

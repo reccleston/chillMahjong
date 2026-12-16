@@ -215,6 +215,7 @@ body.labels .tile .lab {
 .card.big b { font-size: 21px; }
 .stats, .ver { text-align: center; color: var(--muted); font-size: 13px; }
 .ver { opacity: 0.5; }
+.soundlog { margin: 12px 0 0; padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.4); font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
 
 /* ------------------------------------------------------------ the table */
 

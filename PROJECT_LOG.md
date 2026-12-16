@@ -2,6 +2,28 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.14.6, the game's audio is never silent while mixing with music
+
+**What changed**
+- With "Mix with my music" on, a tone far too quiet to hear plays all the time (40 Hz at 0.0005).
+- Settings on iPhones can show a log of the last 60 sound events (taps, sounds, audio stopped, resumed or replaced), to copy
+  and send. It's kept in memory only.
+
+**Why**
+- On v0.14.5 the owner's iPhone: switching between Spotify and the game is fine now, but pressing the screen still stops the
+  music. The status line said "ambient" and "running".
+
+**Decisions and findings**
+- In WebKit's source, going from silence to sound (exact zeros to anything else) is reported as starting to play, which can
+  lead to claiming the audio session again. Sound-test method C never went silent and stopped the music only once. B did go
+  silent and also stopped it only once, so this is likely, not certain. Hence the log.
+- The tone keeps the phone's audio running, which may use a little more battery.
+
+**Tested**
+- With a stand-in for the iPhone's audio controls: 20 seconds of play, one audio context, 325 level checks and none silent,
+  log shown at 375x812.
+- Not tested yet: the iPhone.
+
 ## 2026-12-16: v0.14.5, one audio connection for the whole game while mixing with music
 
 **What changed**
