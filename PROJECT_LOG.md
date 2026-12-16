@@ -2,24 +2,31 @@
 
 Newest first. What changed, why, and what was tested.
 
-## 2026-12-16: v0.14.5, game sounds use the method that left Spotify playing
+## 2026-12-16: v0.14.5, one audio connection for the whole game while mixing with music
 
 **What changed**
-- With "Mix with my music" on, the game no longer sets `navigator.audioSession.type`. "Ignore silent mode" still sets
-  "playback".
+- With "Mix with my music" on, the game keeps one audio context instead of starting a new one after time in another app. It
+  still replaces one that's stuck. "Ignore silent mode" and other devices work as before.
+- Settings says to press play again if the music stops when the game's sound first starts.
 
 **Why**
-- The sound test's results from the owner's iPhone (iOS 27.3, Home Screen app, Bluetooth speaker): music kept playing when
-  the app opened and with Web Audio on the default type. With "ambient" or "transient" it stopped once, and with "ambient"
-  and an audio element it kept stopping.
+- The sound test on the owner's iPhone (iOS 27.3, Home Screen app, Bluetooth speaker), second run. The owner said the first
+  run was done incorrectly, so it isn't used.
+  - Web Audio on the default type: the music kept stopping.
+  - "ambient" Web Audio, with or without a steady tone, and "transient": stopped once, then stayed on after a restart.
+  - "ambient" with an audio element: kept stopping.
+- The game already used "ambient" Web Audio but kept stopping the music. The likely difference: going to Spotify to press
+  play made the game start a new context on the next tap.
 
 **Decisions and findings**
-- Don't set "ambient" again, though it's the documented way to mix: on this phone it's what stopped the music.
+- Keep "ambient". Nothing tested avoids the first stop.
+- An earlier commit under this version number left the type alone, based on the first run. It was never pushed.
+- Risk: new contexts were added because an iPhone can come back "running" but silent. A stopped audio clock is still caught.
 - `soundtest.html` stays until the fix is confirmed in a real game.
 
 **Tested**
-- With a stand-in for the iPhone's audio controls: 22 seconds of play, 49 sounds, no type set, speaking voice never used.
-  Switching to "Ignore silent mode" and back set "playback", then "auto".
+- With a stand-in for the iPhone's audio controls, leaving and returning twice mid-game: one context, "ambient" set once,
+  sounds before and after, speaking voice never used. "Ignore silent mode" still starts afresh.
 - Not tested yet: the game itself on the iPhone.
 
 ## 2026-12-16: v0.14.4, an on-phone test for the music problem (not solved yet)

@@ -4,10 +4,11 @@ import { settings } from './store.js';
 
 let ctx;
 // After a trip to another app (to send an invite, say), an iPhone can hand the page back with audio that claims to be
-// running and plays nothing. So after time away, the next tap starts a fresh one.
+// running and plays nothing. So after time away, the next tap starts a fresh one. Not while mixing with music, though:
+// there, each new one seems to stop the music, so one is kept for as long as it works.
 let stale = false, lastSeen = { ctx: null, at: 0, t: -1 };
 if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; else revive(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revive(); else if (!mixing()) stale = true; });
   addEventListener('pageshow', (e) => { if (e.persisted) stale = true; });
 }
 /** Is the audio clock standing still although it says it's running? */
@@ -40,11 +41,11 @@ const wanted = () => settings().sound || settings().voice;
 
 /** iPhones can mix the game with music from other apps, or play it with the silent switch on, but not both. */
 export const canPickMix = () => typeof navigator !== 'undefined' && !!navigator.audioSession;
-// To mix, ask for nothing. Asking for any type, even 'ambient' (the one meant for mixing), stopped Spotify on iOS 27.3,
-// while the default left it playing: see soundtest.html and PROJECT_LOG.md.
+// On iOS 27.3, 'ambient' stops Spotify once, when our sound starts, and then leaves it alone. The default type stops it
+// again and again. See soundtest.html and PROJECT_LOG.md.
 function claimSession() {
   if (!canPickMix()) return;
-  const want = wanted() && settings().overSilent ? 'playback' : 'auto';
+  const want = !wanted() ? 'auto' : settings().overSilent ? 'playback' : 'ambient';
   try { if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } catch { /* older Safari */ }
 }
 /** Is the game sharing the iPhone's sound with other apps? Then the device's speaking voice is out: it stops their music. */
@@ -52,7 +53,12 @@ export const mixing = () => canPickMix() && !settings().overSilent;
 /** What the sound is doing, for the line in Settings. */
 export const soundStatus = () => `${canPickMix() ? `mode ${navigator.audioSession.type}, session ${navigator.audioSession.state || 'unknown'}` : 'standard mode'}, sound ${ctx ? ctx.state : 'not started'}`;
 /** The sound settings changed: use them from this tap on. */
-export function soundSettingsChanged() { claimSession(); stale = true; unlock(); }
+export function soundSettingsChanged() {
+  const was = canPickMix() && navigator.audioSession.type;
+  claimSession();
+  if (!mixing() || navigator.audioSession.type !== was) stale = true;
+  unlock();
+}
 
 let askedAt = 0; // when a tap last asked stopped audio to start
 /** Start (or, after a call or a locked screen, restart) audio. Phones only allow this during a tap. */

@@ -121,7 +121,7 @@ function mountSettings(root) {
       </div>
       ${canPickMix() ? `<label>Sound on this iPhone</label>
       ${seg('overSilent', [{ v: false, label: 'Mix with my music' }, { v: true, label: 'Ignore silent mode' }], s.overSilent)}
-      <p class="hint"><b>Mix with my music</b> plays the game over Spotify and other apps, but your iPhone mutes it in silent mode. <b>Ignore silent mode</b> always plays, but pauses your music. iPhones don't allow both. Cantonese calls use the iPhone's own voice, which always stops music, so they stay silent while mixing.</p>` : ''}
+      <p class="hint"><b>Mix with my music</b> plays the game over Spotify and other apps, but your iPhone mutes it in silent mode. <b>Ignore silent mode</b> always plays, but pauses your music. iPhones don't allow both. If your music stops when the game's sound first starts, press play again in Control Center. Cantonese calls use the iPhone's own voice, which always stops music, so they stay silent while mixing.</p>` : ''}
       <p class="hint">Mandarin calls are performed: each character has their own voice, some cheerful, some out to win. Cantonese uses your device's own voice, which sounds plainer. One language at a time: switching one on switches the other off. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
     </section>
     <section class="panel">
