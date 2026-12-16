@@ -40,9 +40,11 @@ const wanted = () => settings().sound || settings().voice;
 
 /** iPhones can mix the game with music from other apps, or play it with the silent switch on, but not both. */
 export const canPickMix = () => typeof navigator !== 'undefined' && !!navigator.audioSession;
+// To mix, ask for nothing. Asking for any type, even 'ambient' (the one meant for mixing), stopped Spotify on iOS 27.3,
+// while the default left it playing: see soundtest.html and PROJECT_LOG.md.
 function claimSession() {
   if (!canPickMix()) return;
-  const want = !wanted() ? 'auto' : settings().overSilent ? 'playback' : 'ambient';
+  const want = wanted() && settings().overSilent ? 'playback' : 'auto';
   try { if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } catch { /* older Safari */ }
 }
 /** Is the game sharing the iPhone's sound with other apps? Then the device's speaking voice is out: it stops their music. */

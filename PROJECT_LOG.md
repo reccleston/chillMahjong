@@ -2,6 +2,26 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.14.5, game sounds use the method that left Spotify playing
+
+**What changed**
+- With "Mix with my music" on, the game no longer sets `navigator.audioSession.type`. "Ignore silent mode" still sets
+  "playback".
+
+**Why**
+- The sound test's results from the owner's iPhone (iOS 27.3, Home Screen app, Bluetooth speaker): music kept playing when
+  the app opened and with Web Audio on the default type. With "ambient" or "transient" it stopped once, and with "ambient"
+  and an audio element it kept stopping.
+
+**Decisions and findings**
+- Don't set "ambient" again, though it's the documented way to mix: on this phone it's what stopped the music.
+- `soundtest.html` stays until the fix is confirmed in a real game.
+
+**Tested**
+- With a stand-in for the iPhone's audio controls: 22 seconds of play, 49 sounds, no type set, speaking voice never used.
+  Switching to "Ignore silent mode" and back set "playback", then "auto".
+- Not tested yet: the game itself on the iPhone.
+
 ## 2026-12-16: v0.14.4, an on-phone test for the music problem (not solved yet)
 
 **What changed**
