@@ -718,6 +718,10 @@ body.labels .tile .lab {
 .online .wait-dots { text-align: center; color: var(--muted); }
 #netbar { position: fixed; z-index: 90; top: calc(8px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); padding: 8px 16px; border-radius: 999px; background: #4a2c10; border: 1px solid var(--gold); color: var(--cream); font-size: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
 #netbar[hidden] { display: none; }
+.room-box { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); text-align: center; }
+.room-box label { margin: 0; }
+.room-box .room-code { margin: 0 0 6px; font-size: 34px; }
+.room-box p.small { margin: 8px 0 0; }
 .clock { height: 4px; margin: 6px 4px 2px; border-radius: 2px; background: rgba(0, 0, 0, 0.35); overflow: hidden; }
 .clock i { display: block; height: 100%; background: var(--gold); transform-origin: left; animation: clockRun 60s linear forwards; }
 @keyframes clockRun { 0% { transform: scaleX(1); } 75% { background: var(--gold); } 85% { background: #ff6b57; } 100% { transform: scaleX(0); background: #ff6b57; } }
@@ -735,7 +739,8 @@ body.labels .tile .lab {
   .brand h1 { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *:not(.clock i), *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* :where keeps this rule weak, so the exceptions below still win. The time bar is information, so it's left out. */
+  :where(*:not(.clock i)), *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   /* Wins always get the full show (fireworks run from js/fireworks.js). */
   .opp.winner, .me.winner { animation: winCard 0.9s ease-in-out infinite alternate !important; }
   .banner.t-win, .banner.t-zimo { animation: bannerPop 1.4s ease-out forwards !important; }

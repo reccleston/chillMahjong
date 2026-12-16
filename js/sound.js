@@ -3,6 +3,19 @@
 import { settings } from './store.js';
 
 let ctx;
+// After a trip to another app (to send an invite, say), an iPhone can hand the page back with audio that claims to be
+// running and plays nothing. So after time away, the next tap starts a fresh one.
+let stale = false, lastSeen = { ctx: null, at: 0, t: -1 };
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; });
+  addEventListener('pageshow', (e) => { if (e.persisted) stale = true; });
+}
+/** Is the audio clock standing still although it says it's running? */
+function frozen(a) {
+  const now = performance.now(), was = lastSeen;
+  if (was.ctx !== a || now - was.at > 250) lastSeen = { ctx: a, at: now, t: a.currentTime };
+  return a.state === 'running' && was.ctx === a && now - was.at > 250 && a.currentTime === was.t;
+}
 function ac() {
   if (!ctx) {
     const C = window.AudioContext || window.webkitAudioContext;
@@ -24,6 +37,8 @@ function claimSession() {
 function unlock() {
   claimSession();
   if (!settings().sound && !settings().voice) return;
+  if (ctx && (stale || frozen(ctx))) { ctx.close().catch(() => {}); ctx = null; voiceSrc = null; }
+  stale = false;
   const a = ac();
   if (!a || a.state === 'running') return;
   a.resume().catch(() => {});

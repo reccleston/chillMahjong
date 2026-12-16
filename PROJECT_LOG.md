@@ -2,6 +2,38 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-15: v0.14.0, online games survive dropouts and network changes
+
+**What changed**
+- A second route through two public MQTT relays (`js/broker.js`), encrypted, for when a direct link can't be made. A guest
+  whose line goes quiet for about 6 seconds starts opening a new one; the host checks its own lines too.
+- Anyone who dropped out or left can take their seat back mid-game by code, link or a new Rejoin button. A bot steps in
+  after 20 seconds without a connection (was 10).
+- The table menu shows the room code, a share button and who's disconnected, plus a Sound and calls switch.
+- Fixed: v0.13.0 made action notes and win effects vanish with Reduce Motion on, in every mode. The rule for the time bar
+  had become stronger than the exceptions below it.
+- Sound: after time in another app the next tap starts a fresh audio context. Bot speed and note timing online now follow
+  the host's bot speed setting, as in Play. Fan tallies survive a rejoin.
+
+**Why**
+- In the owner's first real game a friend was dropped and couldn't return, notes were missing, and only one phone had sound.
+
+**Decisions and findings**
+- The host used to refuse anyone without the same page's id, so a closed app or a reopened link was locked out.
+- The public relays drop messages sent in bursts (one lost half of a 60-message burst), so messages are bundled,
+  acknowledged and resent.
+- The silent phone is most likely iOS leaving audio dead after a trip to Messages to share the code. Not confirmed.
+- Not solved: if the host's page is closed, the game is gone.
+
+**Tested**
+- Real relays, two tabs: direct link silently cut mid-hand, back in about 7 seconds, then steady by relay for over a minute
+  with matching scores. Host's relay lines silently killed: recovered.
+- A friend gone 40 seconds (a bot played), back by code from a cleared browser with the same seat and score. Leave, then
+  Rejoin. A stranger refused; a second person with a connected player's name kept out.
+- With the Reduce Motion rules forced on: notes and the winner's glow show for their full time; fireworks on both screens.
+- Audio rebuilt after a simulated trip away. Menu at 375x812, 844x390 and desktop. Solo play. `tools/sim.mjs`: no problems.
+- Not tested: real phones, or a real Wi-Fi to mobile data switch.
+
 ## 2026-12-15: v0.13.0, play online with friends
 
 **What changed**

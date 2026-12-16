@@ -5,7 +5,7 @@ import { OPPONENTS, CAST, avatar } from './cast.js';
 import { topbar, seg, wireSegs, LENGTHS, esc } from './ui.js';
 import { LEVELS } from './bots.js';
 import { canGoOnline, cleanCode, CODE_LEN } from './net.js';
-import { currentRoom, watchRoom, openRoom, enterRoom, leaveRoom, startRound, cleanName, savedSeat } from './room.js';
+import { currentRoom, watchRoom, openRoom, enterRoom, leaveRoom, startRound, cleanName, savedSeat, lastRoom, shareRoom, whosHere } from './room.js';
 import { callOut } from './calls.js';
 
 export function mountOnline(root, { params }) {
@@ -27,6 +27,7 @@ export function mountOnline(root, { params }) {
 function front(root, params, error) {
   const s = settings();
   const code = cleanCode(root.querySelector('#code')?.value || params.join);
+  const last = lastRoom();
   if (!canGoOnline()) {
     root.innerHTML = `${topbar('Play with friends')}<div class="page narrow online"><section class="panel"><h2>Not available here</h2><p>Online games need a secure (https) page. Open the published version of the game on this device, then try again.</p></section></div>`;
     return;
@@ -43,8 +44,9 @@ function front(root, params, error) {
   root.innerHTML = `${topbar('Play with friends')}
   <div class="page narrow online">
     ${error ? `<section class="panel"><p class="err" role="alert">${esc(error)}</p></section>` : ''}
+    ${last && !params.join ? `<section class="panel"><h2>Rejoin your game</h2><p class="small">If room <b>${esc(last.code)}</b> is still going, you can take your seat back.</p><button class="btn primary wide" id="rejoin">Rejoin room ${esc(last.code)}</button></section>` : ''}
     ${you}${params.join ? join + host : host + join}
-    <p class="hint">Devices connect directly to each other, so the others in your room could work out your internet address. Only share codes with people you know.</p>
+    <p class="hint">Devices usually connect directly to each other, so the others in your room could work out your internet address. Only share codes with people you know.</p>
   </div>`;
   const name = () => {
     const el = root.querySelector('#name'), n = cleanName(el.value);
@@ -66,13 +68,15 @@ function front(root, params, error) {
     const c = cleanCode(codeEl.value);
     if (c.length < CODE_LEN) { codeEl.focus(); return; }
     const n = name();
-    if (n) enterRoom({ code: c, name: n, char: settings().onlineChar });
+    if (n) enterRoom({ code: c, name: n, char: settings().onlineChar, id: last?.code === c ? last.id : undefined });
   };
+  const re = root.querySelector('#rejoin');
+  if (re) re.onclick = () => enterRoom(last);
   root.querySelector('#join').onclick = doJoin;
   codeEl.onkeydown = (e) => { if (e.key === 'Enter') doJoin(); };
   root.querySelector('#host').onclick = () => {
     const n = name();
-    if (n) openRoom({ name: n, char: settings().onlineChar, opts: { level: settings().level, length: settings().length, minFan: settings().minFan } });
+    if (n) openRoom({ name: n, char: settings().onlineChar, opts: { level: settings().level, length: settings().length, minFan: settings().minFan, speed: settings().speed } });
   };
 }
 
@@ -84,20 +88,19 @@ function inRoom(root, r) {
     root.querySelector('#leave').onclick = () => leaveRoom();
     return;
   }
-  const people = r.players().map((p) => ({ ...p, you: host ? !!p.host : p.you, off: host ? !p.host && !p.peer : p.off }));
+  const people = whosHere(), playing = r.phase === 'playing';
   const seats = [0, 1, 2, 3].map((i) => {
     const p = people[i];
-    return p ? `<span class="tp-seat ${p.off ? 'off' : ''}">${avatar(p.char)}<small>${esc(p.name)}</small><em>${p.off ? 'reconnecting…' : p.you ? (p.host ? 'you, host' : 'you') : p.host ? 'host' : 'ready'}</em></span>`
+    return p ? `<span class="tp-seat ${p.off ? 'off' : ''}">${avatar(p.char)}<small>${esc(p.name)}</small><em>${p.off ? (p.left ? 'left' : 'reconnecting…') : p.you ? (p.host ? 'you, host' : 'you') : p.host ? 'host' : 'ready'}</em></span>`
       : `<span class="tp-seat empty">${avatar('you')}<small>Open</small><em>or a bot</em></span>`;
   }).join('');
   const o = r.opts, friends = people.length - 1, bots = 4 - people.length;
-  const playing = r.phase === 'playing';
   root.innerHTML = `${topbar('Your room')}
   <div class="page narrow online">
     <section class="panel">
       <label style="text-align:center">Room code</label>
       <p class="room-code">${r.code}</p>
-      ${host ? '<button class="btn call wide" id="share">Share the invite link</button>' : ''}
+      ${host || playing ? '<button class="btn call wide" id="share">Share the invite link</button>' : ''}
       ${host && r.relay === 'down' ? '<p class="err small" role="alert">Can\'t reach the service that helps friends find you. Check your internet; it keeps trying.</p>' : ''}
       <div class="room-seats">${seats}</div>
       ${playing ? `<a class="btn primary wide" href="#play?online=${r.round}">Back to the table</a>`
@@ -118,13 +121,8 @@ function inRoom(root, r) {
     wireSegs(root, (k, v) => { if (['length', 'minFan', 'level'].includes(k)) r.setOpts({ [k]: v }); });
     const go = root.querySelector('#start');
     if (go) go.onclick = () => startRound(r.round ? { dealer: r.game?.dealer } : null);
-    root.querySelector('#share').onclick = async (e) => {
-      const url = `${location.origin}${location.pathname}?join=${r.code}`, btn = e.currentTarget;
-      try {
-        if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'chillMahjong', text: `Join my mahjong table. Room code: ${r.code}`, url });
-        else { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; }
-      } catch (err) { if (err.name !== 'AbortError') btn.textContent = url; }
-    };
   }
+  const share = root.querySelector('#share');
+  if (share) share.onclick = () => shareRoom(share);
   root.querySelector('#leave').onclick = () => leaveRoom();
 }

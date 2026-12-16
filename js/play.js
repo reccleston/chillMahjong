@@ -14,7 +14,7 @@ import { callOut, loadCalls } from './calls.js';
 import { celebrate } from './fireworks.js';
 import { fitBoard } from './boardfit.js';
 import { STORY_GAMES } from './storydata.js';
-import { currentRoom, leaveRoom, watchRoom, startRound, seatControllers, shareGame, guestsReady, LIMIT, RESULT_MS } from './room.js';
+import { currentRoom, leaveRoom, watchRoom, startRound, seatControllers, shareGame, guestsReady, shareRoom, whosHere, LIMIT, RESULT_MS } from './room.js';
 import { fanCN, primeSpeech } from './vocab.js';
 
 const POS = ['me', 'right', 'top', 'left'];
@@ -136,7 +136,7 @@ function startGame(viewRoot, cfg) {
     preDeal: true, heldFlowers: [], // flowers swapped during the deal wait until it has played
     paused: false, waiters: [],
     tipsHidden: false, // the player put the tips away; Hint brings them back
-    tally: cfg.resume?.tally || [0, 1, 2, 3].map(() => ({ wins: 0, fan: 0, best: 0 })),
+    tally: cfg.resume?.tally || cfg.tally || [0, 1, 2, 3].map(() => ({ wins: 0, fan: 0, best: 0 })),
   };
   const stage = cfg.climb != null ? CLIMB[cfg.climb] : null;
   const autoTips = () => V.coach && !V.tipsHidden;
@@ -227,7 +227,7 @@ function startGame(viewRoot, cfg) {
   game.on((type, d) => {
     if (V.dead) return;
     if (type === 'handStart') V.skipResult = false;
-    if (type === 'sync') { Object.assign(V, { preDeal: false, heldFlowers: [], winner: null, fatal: false, skipResult: false }); render(); } // back after a dropout
+    if (type === 'sync') { Object.assign(V, { preDeal: false, heldFlowers: [], winner: null, fatal: false, skipResult: false, turn: null, claim: null, advice: null, sel: null, incoming: false }); render(); } // back after a dropout
     if (type === 'log') V.ticker = d.text;
     if (type === 'discard') {
       clack(); V.sel = null;
@@ -638,14 +638,28 @@ function startGame(viewRoot, cfg) {
 
   // ----------------------------------------------------------- overlays
 
+  // The room's code in the menu, so anyone who dropped out can be sent it and take their seat back.
+  function roomBox() {
+    const el = overlay.querySelector('#roombox'), r = currentRoom();
+    if (!el || !r) return;
+    const away = whosHere().filter((p) => p.off && !p.you).map((p) => p.name);
+    el.innerHTML = `<label>Room code</label><p class="room-code">${r.code}</p><button class="btn call wide" id="share">Share the invite link</button>
+      <p class="small">${away.length ? `<b>${away.join(' and ')}</b> ${away.length > 1 ? 'are' : 'is'} disconnected. They can take their seat back with this code.` : 'Everyone is connected. Anyone who drops out can come back with this code.'}</p>`;
+    el.querySelector('#share').onclick = (e) => shareRoom(e.currentTarget);
+  }
+  const unwatch = cfg.online ? watchRoom(roomBox) : () => {};
+
   function showMenu() {
     V.paused = !cfg.online; // friends can't be paused
     overlay.innerHTML = `<div class="modal"><div class="sheet small">
       <h2>${cfg.online ? 'Table menu' : 'Paused'}</h2>
       ${cfg.online ? `<p class="small">The game carries on while this is open.${cfg.online === 'host' ? ' You\'re the host, so leaving ends it for everyone.' : ' If you leave, a bot plays your seat.'}</p>` : `<label>Bot speed</label>
       ${seg('speed', [{ v: 'slow', label: 'Slow' }, { v: 'normal', label: 'Normal' }, { v: 'fast', label: 'Fast' }], V.speed)}`}
+      ${cfg.online ? '<div class="room-box" id="roombox"></div>' : ''}
       <label>Coach tips every turn</label>
       ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], V.coach)}
+      <label>Sound and calls</label>
+      ${seg('sounds', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], settings().sound || settings().voice)}
       <div class="row">
         <button class="btn primary" data-m="resume">${cfg.online ? 'Back to the game' : 'Resume'}</button>
         <a class="btn ghost" href="#rules?from=play">Rules</a>
@@ -654,8 +668,10 @@ function startGame(viewRoot, cfg) {
       </div></div></div>`;
     wireSegs(overlay, (k, v) => {
       if (k === 'speed') { V.speed = v; setSetting('speed', v); }
+      if (k === 'sounds') { setSetting('sound', v); setSetting('voice', v); if (v) chime(); }
       if (k === 'coach') { V.coach = v; V.tipsHidden = false; if (!v) V.advice = null; if (!cfg.story) setSetting('coach', v); }
     });
+    roomBox();
     overlay.querySelector('[data-m=resume]').onclick = () => {
       overlay.innerHTML = '';
       unpause();
@@ -915,6 +931,7 @@ function startGame(viewRoot, cfg) {
     },
     destroy() {
       V.dead = true;
+      unwatch();
       unpause();
       game.abort();
       document.removeEventListener('keydown', onKey);

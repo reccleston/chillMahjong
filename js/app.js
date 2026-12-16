@@ -14,7 +14,7 @@ import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.13.0';
+export const APP_VERSION = '0.14.0';
 
 const app = document.getElementById('app');
 let cleanup = null;

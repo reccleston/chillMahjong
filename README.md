@@ -67,13 +67,18 @@ in Safari, then Share → Add to Home Screen.
     count of everyone else's. The host's own browser does hold every hand, so play with people you trust.
   - 60 seconds for a turn, 25 to claim a discard. Out of time, a winning hand is declared, otherwise the game throws the
     drawn tile or passes. Online games can't be paused.
-  - Lose the connection and the game reconnects by itself, even after a reload; a bot plays the seat after 10 seconds
-    away. If the host leaves, the game ends for everyone.
-  - How it connects: browsers talk directly to the host over WebRTC. To find each other they swap a few messages,
-    encrypted with a key made from the code, through the free relay [ntfy.sh](https://ntfy.sh), and use Google's and
-    Cloudflare's public STUN servers. There's no relay for the game itself, so some strict networks won't connect.
-    People in a room could work out each other's internet address.
-  - It needs an https page (or localhost). For testing, `?signal=local` finds rooms between tabs of one browser.
+  - Lose the connection, or switch between Wi-Fi and mobile data, and the game finds a new route by itself, usually in
+    under 10 seconds. After 20 seconds without a connection a bot plays the seat until its owner is back.
+  - Anyone who dropped out or left can take their seat back during the game: with **Rejoin room** on the Play with
+    friends page, or with the code or link, even from another browser. Seats are matched by name; if the name is new,
+    they get the seat that's been empty the longest. The ☰ menu shows the code, a share button and who's disconnected.
+  - If the host leaves or closes the page, the game ends for everyone.
+  - How it connects: browsers talk directly to the host over WebRTC when the networks allow it, and otherwise through two
+    free public MQTT relays (EMQX and HiveMQ). To find each other they swap a few messages through those and
+    [ntfy.sh](https://ntfy.sh), and use Google's and Cloudflare's public STUN servers. Everything sent through a relay is
+    encrypted with a key made from the room code. People in a room could work out each other's internet address.
+  - It needs an https page (or localhost). For testing, `?signal=local` finds rooms between tabs of one browser, and
+    `&direct=off` skips the direct route.
 - **Rules**: each key rule with a looping animation (the tiles, setup, a turn, chow, pung, kong, the winning
   hand, claim priority, flowers, payment, winds and the dealer, special hands, draw game) and the fan table.
 - **Tiles & Sets**: every tile by type; hover (computer) or tap (phone) for its name, Chinese name, pinyin,
@@ -154,7 +159,8 @@ points per level.
 | `js/coach.js` | Suggestions with explanations (game hints and story puzzles) |
 | `js/fanplan.js` | What a hand could realistically score, for hints on minimum-fan tables |
 | `js/play.js` | The table screen |
-| `js/net.js` | Online: room codes, finding each other, the direct connections |
+| `js/net.js` | Online: room codes, finding each other, the direct and relay routes |
+| `js/broker.js` | Online: a tiny MQTT client for the public relays |
 | `js/room.js` | Online: who's in the room, the host's game shared with guests, time limits, dropouts |
 | `js/onlinepage.js` | The Play with friends page and the room |
 | `js/boardfit.js` | Works out the largest discard tiles and wall that fit |

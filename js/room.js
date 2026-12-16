@@ -10,7 +10,7 @@ import { hostRoom, joinRoom, randomCode, randomId } from './net.js';
 /** Seconds to act before the game moves on without you. */
 export const LIMIT = { turn: 60, claim: 25 };
 const RESULT_LIMIT = 60; // and to tap away a hand's result
-const AWAY = 10; // a bot steps in after this long without a connection
+const AWAY = 20; // a bot steps in after this long without a connection
 
 let room = null;
 export const currentRoom = () => room;
@@ -50,10 +50,10 @@ export async function openRoom({ name, char, opts }) {
     role: 'host', code: randomCode(), phase: 'opening', opts, round: 0, seats: null, game: null, startCfg: null, relay: 'up',
     me: { id: randomId(), name: cleanName(name) || 'Host', char: safeChar(char), host: true },
     guests: [], // { id, name, char, peer, offSince, left, ready, ask }
-    players() { return [this.me, ...this.guests.filter((g) => !g.left)]; },
+    players() { return [this.me, ...this.guests.filter((g) => !g.left || this.phase === 'playing')]; },
     setOpts(o) { Object.assign(this.opts, o); this.tellLobby(); },
     tellLobby() {
-      for (const g of this.guests) g.peer?.send({ t: 'lobby', phase: this.phase, opts: this.opts, players: this.players().map((p) => ({ name: p.name, char: p.char, host: !!p.host, off: !p.host && !p.peer, you: p === g })) });
+      for (const g of this.guests) g.peer?.send({ t: 'lobby', phase: this.phase, opts: this.opts, players: this.players().map((p) => ({ name: p.name, char: p.char, host: !!p.host, off: !p.host && !p.peer, left: !!p.left, you: p === g })) });
       changed();
     },
     leave() { this.guests.forEach((g) => { g.peer?.send({ t: 'bye' }); g.peer?.close(); }); this.net?.close(); },
@@ -61,13 +61,14 @@ export async function openRoom({ name, char, opts }) {
   changed();
   const net = await hostRoom(r.code, {
     id: r.me.id,
-    check(id) {
+    check(id, info) {
       if (room !== r) return 'The room has closed.';
-      if (r.guests.some((g) => g.id === id && !g.left)) return null; // coming back
-      if (r.phase === 'playing') return 'That game has already started. Ask the host to let you in after this one.';
+      const g = seatFor(r, id, info);
+      if (g) return g.id !== id && g.peer && g.peer.silence < 5000 ? 'hold' : null; // coming back
+      if (r.phase === 'playing') return 'That game has already started, and nobody is missing from it. Ask the host to let you in after this one.';
       return r.players().length >= 4 ? 'That room is full.' : null;
     },
-    onPeer: (id, peer) => admit(r, id, peer),
+    onPeer: (id, peer, info) => admit(r, id, peer, info),
     onState(s) { r.relay = s; changed(); },
   });
   if (room !== r) { net.close(); return; }
@@ -75,17 +76,36 @@ export async function openRoom({ name, char, opts }) {
   changed();
 }
 
-function admit(r, id, peer) {
+/**
+ * Whose chair is this person coming back to? The same page or a saved seat has the same id. Someone who opened the
+ * link afresh is matched by name; failing that, during a game, they take the chair that's been empty the longest.
+ */
+function seatFor(r, id, info) {
+  const playing = r.phase === 'playing', here = r.guests.filter((g) => playing || !g.left);
+  const name = cleanName(info?.name).toLowerCase();
+  const empty = here.filter((g) => !g.peer).sort((a, b) => a.offSince - b.offSince);
+  const called = (g) => name && (g.asked || g.name).toLowerCase() === name;
+  return here.find((g) => g.id === id) || empty.find(called) || (playing && (here.find(called) || empty[0])) || null;
+}
+
+function admit(r, id, peer, info) {
   if (room !== r) { peer.close(); return; }
-  let g = r.guests.find((x) => x.id === id && !x.left);
+  let g = seatFor(r, id, info);
+  if (g && g.id !== id && g.peer && g.peer.silence < 5000) { peer.close(); return; } // someone else got there first
   if (!g && (r.phase === 'playing' || r.players().length >= 4)) { peer.send({ t: 'bye' }); peer.close(); return; }
   if (!g) { g = { id, name: 'Friend', char: 'lily', peer: null, left: false, ready: true, ask: null }; r.guests.push(g); }
-  const back = r.phase === 'playing';
-  if (g.peer) { g.peer.onclose = () => {}; g.peer.close(); }
-  g.peer = peer; g.offSince = 0;
+  const back = r.phase === 'playing', wasAway = !g.peer;
+  if (g.peer) {
+    if (g.inst !== info?.inst) g.peer.send({ t: 'moved' }); // the same person on another page: that one stops
+    g.peer.onclose = () => {}; g.peer.close();
+  }
+  Object.assign(g, { id, inst: info?.inst, peer, offSince: 0, left: false });
+  // A route that's gone quiet may mean it's this device that changed network.
+  peer.onquiet = () => r.net?.check();
   peer.onclose = () => {
     if (g.peer !== peer) return;
     g.peer = null; g.offSince = Date.now();
+    r.net?.check();
     if (r.phase === 'playing') r.news(g, `${g.name} lost connection`);
     // Someone who drops out of the lobby gives up the seat if they don't come back.
     else setTimeout(() => { if (!g.peer && r.phase !== 'playing') { g.left = true; r.tellLobby(); } }, 45000);
@@ -94,7 +114,7 @@ function admit(r, id, peer) {
   peer.onmsg = (m) => {
     if (m.t === 'hi' && r.phase !== 'playing') {
       const taken = (n, c) => r.players().some((p) => p !== g && (n ? p.name === n : p.char === c));
-      g.name = cleanName(m.name) || 'Friend';
+      g.name = cleanName(m.name) || 'Friend'; g.asked = g.name;
       if (taken(g.name)) g.name = `${g.name.slice(0, 10)} ${r.guests.indexOf(g) + 2}`;
       g.char = safeChar(m.char);
       if (taken(null, g.char)) g.char = OPPONENTS.find((c) => !taken(null, c));
@@ -103,7 +123,7 @@ function admit(r, id, peer) {
     if (m.t === 'act' && g.ask && m.id === g.ask.msg.id) g.ask.answer(m.act);
     if (m.t === 'ready') { g.ready = true; r.checkReady?.(); }
     if (m.t === 'bye') {
-      g.left = true; g.peer = null; peer.close();
+      g.left = true; g.peer = null; g.offSince = Date.now(); peer.close();
       if (r.phase === 'playing') r.news(g, `${g.name} left, so a bot is playing for them`);
       r.checkReady?.();
       r.tellLobby();
@@ -113,8 +133,8 @@ function admit(r, id, peer) {
     g.ready = true;
     peer.send(startMsg(r, g, true));
     if (r.game?.p) peer.send({ t: 'ev', type: 'sync', d: {}, s: viewFor(r.game, r.seats.indexOf(g)) });
-    if (g.ask) peer.send(g.ask.msg);
-    r.news(g, `${g.name} is back`);
+    if (g.ask) peer.send(g.ask.again());
+    if (wasAway) r.news(g, `${g.name} is back`);
   }
   r.tellLobby();
 }
@@ -124,7 +144,7 @@ const turnTo = (arr, me) => [0, 1, 2, 3].map((i) => arr[(me + i) % 4]);
 
 function startMsg(r, g, resume = false) {
   const me = r.seats.indexOf(g);
-  return { t: 'start', round: r.round, resume, opts: r.opts, host: r.me.name, cast: turnTo(r.seats, me).map((p) => p.char), names: turnTo(r.seats, me).map((p) => p.name) };
+  return { t: 'start', round: r.round, resume, tally: turnTo(r.tally, me), opts: r.opts, host: r.me.name, cast: turnTo(r.seats, me).map((p) => p.char), names: turnTo(r.seats, me).map((p) => p.name) };
 }
 
 /** Start a game with everyone in the room, filling empty chairs with bots. again: same seats if nobody came or went. */
@@ -144,8 +164,9 @@ export function startRound(again = null) {
     dealer = Math.floor(Math.random() * 4);
   }
   r.round++; r.phase = 'playing'; r.game = null;
+  r.tally = [0, 1, 2, 3].map(() => ({ wins: 0, fan: 0, best: 0 }));
   friends.forEach((g) => { g.ready = true; g.ask = null; g.peer?.send(startMsg(r, g)); });
-  r.startCfg = { online: 'host', round: r.round, me: r.me.char, cast: r.seats.slice(1).map((p) => p.char), names: r.seats.map((p) => p.name), dealer, level: r.opts.level, length: r.opts.length, minFan: r.opts.minFan };
+  r.startCfg = { online: 'host', round: r.round, me: r.me.char, cast: r.seats.slice(1).map((p) => p.char), names: r.seats.map((p) => p.name), dealer, speed: r.opts.speed, level: r.opts.level, length: r.opts.length, minFan: r.opts.minFan };
   r.news = (g, text) => { r.onNews?.(r.seats.indexOf(g), text); r.guests.forEach((x) => x !== g && x.peer?.send({ t: 'news', seat: rot(r.seats.indexOf(g), r.seats.indexOf(x)), text })); };
   r.tellLobby();
   stayAwake();
@@ -166,13 +187,19 @@ function guestController(r, g, bot) {
   const me = () => r.seats.indexOf(g);
   // Ask the player. A bot answers instead if they've gone; if they're just slow, the game plays it safe.
   const ask = (kind, data, sane, late, fallback) => new Promise((resolve) => {
-    const began = Date.now(), limit = LIMIT[kind];
+    const limit = LIMIT[kind];
+    let began = Date.now(), ticked = began;
     const finish = (act) => { clearInterval(timer); if (g.ask?.msg === msg) g.ask = null; resolve(act); };
     const msg = { t: 'ask', id: ++askId, kind, limit, ...data };
-    g.ask = { msg, answer: (a) => finish(sane(a || {})) };
+    // again(): the same question for someone who's just come back, with the time they have left.
+    g.ask = { msg, answer: (a) => finish(sane(a || {})), again: () => ({ ...msg, limit: Math.max(5, Math.round(limit - (Date.now() - began) / 1000)) }) };
     g.peer?.send(msg);
     const timer = setInterval(() => {
       if (room !== r) return finish(late);
+      // This device was asleep for a while: that time doesn't count against anyone.
+      const now = Date.now(), slept = now - ticked > 5000 ? now - ticked : 0;
+      ticked = now; began += slept;
+      if (slept && g.offSince) g.offSince += slept;
       if (g.left || (!g.peer && Date.now() - g.offSince > AWAY * 1000)) { clearInterval(timer); g.ask = null; fallback().then(resolve); } else if (Date.now() - began > (limit + 2) * 1000) { g.peer?.send({ t: 'cancel' }); finish(late); }
     }, 500);
   });
@@ -196,7 +223,10 @@ export function shareGame(game) {
   r.game = game;
   game.on((type, d) => {
     if (room !== r) return;
-    if (type === 'handEnd') r.guests.forEach((g) => { g.ready = !g.peer; });
+    if (type === 'handEnd') {
+      r.guests.forEach((g) => { g.ready = !g.peer; });
+      if (!d.drawGame) { const t = r.tally[d.winner], fan = d.score.fan; t.wins++; t.fan += fan; t.best = Math.max(t.best, fan); }
+    }
     r.guests.forEach((g) => { if (g.peer) { const me = r.seats.indexOf(g); g.peer.send({ t: 'ev', type, d: eventFor(type, d, me), s: viewFor(game, me) }); } });
     if (type === 'matchEnd') { r.phase = 'over'; r.guests = r.guests.filter((g) => !g.left); r.tellLobby(); stayAwake(); }
   });
@@ -249,43 +279,58 @@ function eventFor(type, d, me) {
 const SEAT_KEY = 'chillMahjong.seat'; // lets a reloaded page take its chair back
 export function savedSeat() { try { return JSON.parse(sessionStorage.getItem(SEAT_KEY)); } catch { return null; } }
 const saveSeat = (s) => { try { if (s) sessionStorage.setItem(SEAT_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SEAT_KEY); } catch { /* private mode */ } };
+// The last room this device was in, kept even if the phone closes the app, so there's a Rejoin button to come back to.
+const LAST_KEY = 'chillMahjong.lastRoom', LAST_FOR = 6 * 3600 * 1000;
+export function lastRoom() { try { const s = JSON.parse(localStorage.getItem(LAST_KEY)); return s && Date.now() - s.at < LAST_FOR ? s : null; } catch { return null; } }
+const saveLast = (s) => { try { if (s) localStorage.setItem(LAST_KEY, JSON.stringify({ ...s, at: Date.now() })); else localStorage.removeItem(LAST_KEY); } catch { /* private mode */ } };
 
 export function enterRoom({ code, name, char, id = randomId() }) {
   leaveRoom();
   const r = room = {
-    role: 'guest', code, phase: 'joining', state: 'looking', id, list: [], opts: null, game: null, startCfg: null, error: '',
+    role: 'guest', code, phase: 'joining', state: 'looking', id, inst: randomId(), list: [], opts: null, game: null, startCfg: null, error: '',
     name: cleanName(name) || 'Friend', char: safeChar(char),
     players() { return this.list; },
-    leave() { this.gone = true; this.peer?.send({ t: 'bye' }); this.peer?.close(); this.net?.cancel(); saveSeat(null); },
+    leave() { this.gone = true; this.net?.cancel(); this.peer?.send({ t: 'bye' }); this.peer?.close(); saveSeat(null); },
   };
   connect(r, false);
   changed();
 }
 
 function connect(r, again) {
+  if (r.joining) return;
+  r.joining = true;
   r.net = joinRoom(r.code, {
-    id: r.id, patience: again ? 20 : 10,
-    onState(s) { r.state = s; changed(); },
+    id: r.id, info: { name: r.name, inst: r.inst }, again,
+    onState(s) { r.state = s; if (!again) changed(); },
     onFail(why) {
-      if (room !== r) return;
-      r.error = why === 'nobody' ? (again ? 'Couldn\'t reach the host again. The game has ended.' : `No room found with the code ${r.code}. Check the code, and ask the host to keep the game open on their screen.`)
-        : why === 'blocked' ? 'Found the room, but the two networks wouldn\'t connect. Try again with both devices on the same Wi-Fi, or with one on mobile data.' : why;
+      r.joining = false;
+      if (room !== r || (r.peer && !r.peer.closed)) return; // the old route came good
+      if (why === 'nobody' && !again) saveLast(null);
+      r.error = why === 'nobody' ? (again ? 'Couldn\'t get back to the host. If their game is still open, you can rejoin with the same code.' : `No room found with the code ${r.code}. Check the code, and ask the host to keep the game open on their screen.`)
+        : why === 'blocked' ? 'Found the room, but couldn\'t connect. Try again, or switch between Wi-Fi and mobile data first.' : why;
       end(r);
     },
     onPeer(peer) {
+      r.joining = false;
       if (room !== r) { peer.close(); return; }
+      const old = r.peer;
       r.peer = peer; r.error = '';
-      saveSeat({ code: r.code, id: r.id, name: r.name, char: r.char });
+      if (old && old !== peer) old.close();
+      const me = { code: r.code, id: r.id, name: r.name, char: r.char };
+      saveSeat(me); saveLast(me);
       bar('');
-      peer.onmsg = (m) => heard(r, m);
-      peer.onclose = () => { if (room !== r || r.gone) return; r.peer = null; bar('Lost the connection. Getting you back to the table…'); connect(r, true); };
+      peer.onmsg = (m) => { if (r.peer === peer) heard(r, m); };
+      // Gone quiet: start finding another route straight away, and keep whichever works first.
+      peer.onquiet = () => { if (room !== r || r.gone || r.peer !== peer) return; bar('Connection trouble. Reconnecting…'); connect(r, true); };
+      peer.onback = () => { if (room !== r || r.peer !== peer) return; bar(''); r.net?.cancel(); r.joining = false; };
+      peer.onclose = () => { if (room !== r || r.gone || r.peer !== peer) return; r.peer = null; bar('Lost the connection. Getting you back to the table…'); connect(r, true); };
       peer.send({ t: 'hi', name: r.name, char: r.char });
     },
   });
 }
 
 function end(r) {
-  r.phase = 'ended'; r.gone = true; r.peer?.close();
+  r.phase = 'ended'; r.gone = true; r.net?.cancel(); r.peer?.close();
   saveSeat(null); bar(''); stayAwake();
   if (r.game) r.game.hostGone(r.error);
   changed();
@@ -301,11 +346,11 @@ function heard(r, m) {
     r.round = m.round; r.phase = 'playing';
     const cast = m.cast.map(safeChar);
     r.game = new RemoteGame(r, m);
-    r.startCfg = { online: 'guest', round: m.round, resumed: m.resume, host: m.host, me: cast[0], cast: cast.slice(1), names: m.names, level: m.opts.level, length: m.opts.length, minFan: m.opts.minFan, remote: r.game };
+    r.startCfg = { online: 'guest', round: m.round, resumed: m.resume, tally: m.resume ? m.tally : null, speed: ['slow', 'normal', 'fast'].includes(m.opts.speed) ? m.opts.speed : 'normal', host: m.host, me: cast[0], cast: cast.slice(1), names: m.names, level: m.opts.level, length: m.opts.length, minFan: m.opts.minFan, remote: r.game };
     stayAwake(); changed();
     const hash = `#play?online=${m.round}`;
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash;
-  } else if (m.t === 'bye') { r.error = 'The host closed the room.'; end(r); } else if (m.t === 'news') r.onNews?.(m.seat, m.text);
+  } else if (m.t === 'bye') { r.error = 'The host closed the room.'; saveLast(null); end(r); } else if (m.t === 'moved') { r.error = 'You carried on playing from another page.'; end(r); } else if (m.t === 'news') r.onNews?.(m.seat, m.text);
   else r.game?.receive(m);
 }
 
@@ -359,6 +404,21 @@ class RemoteGame {
 }
 
 // ------------------------------------------------------------ both
+
+/** Send the room's link: the phone's share sheet, or the clipboard on a computer. btn shows what happened. */
+export async function shareRoom(btn) {
+  const url = `${location.origin}${location.pathname}?join=${room.code}`;
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'chillMahjong', text: `Join my mahjong table. Room code: ${room.code}`, url });
+    else { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; }
+  } catch (err) { if (err.name !== 'AbortError') btn.textContent = url; }
+}
+
+/** Everyone at the table and whether they're connected, the same for host and guests. */
+export function whosHere() {
+  if (!room) return [];
+  return room.players().map((p) => (room.role === 'host' ? { name: p.name, char: p.char, host: !!p.host, you: !!p.host, off: !p.host && !p.peer, left: !!p.left } : p));
+}
 
 export function leaveRoom() {
   if (!room) return;
