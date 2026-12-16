@@ -7,7 +7,7 @@ let ctx;
 // running and plays nothing. So after time away, the next tap starts a fresh one.
 let stale = false, lastSeen = { ctx: null, at: 0, t: -1 };
 if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; else revive(); });
   addEventListener('pageshow', (e) => { if (e.persisted) stale = true; });
 }
 /** Is the audio clock standing still although it says it's running? */
@@ -20,28 +20,47 @@ function ac() {
   if (!ctx) {
     const C = window.AudioContext || window.webkitAudioContext;
     if (!C) return null;
-    ctx = new C();
+    const a = ctx = new C();
+    // Another app's sound, a call or Siri can interrupt ours. Pick it up again without waiting for a tap.
+    a.onstatechange = () => { if (a === ctx && a.state !== 'running') revive(); };
   }
   return ctx;
 }
 
-// iPhones mute web sounds while the silent switch is on, unless the page says it's playing media. That also pauses
-// other apps' music, so only ask for it while the game's sounds are on.
-function claimSession() {
-  if (!navigator.audioSession) return;
-  const want = settings().sound || settings().voice ? 'playback' : 'auto';
-  try { if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } catch { /* older Safari */ }
+let reviving = [];
+/** Try to get interrupted audio going, now and a few times over the next seconds. */
+function revive() {
+  reviving.forEach(clearTimeout);
+  reviving = [0, 400, 1500, 4000, 9000].map((ms) => setTimeout(() => {
+    if (ctx && !document.hidden && ctx.state !== 'running' && ctx.state !== 'closed' && wanted()) ctx.resume().catch(() => {});
+  }, ms));
 }
 
+const wanted = () => settings().sound || settings().voice;
+
+/** iPhones can mix the game with music from other apps, or play it with the silent switch on, but not both. */
+export const canPickMix = () => typeof navigator !== 'undefined' && !!navigator.audioSession;
+function claimSession() {
+  if (!canPickMix()) return;
+  const want = !wanted() ? 'auto' : settings().overSilent ? 'playback' : 'ambient';
+  try { if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } catch { /* older Safari */ }
+}
+/** The sound settings changed: use them from this tap on. */
+export function soundSettingsChanged() { claimSession(); stale = true; unlock(); }
+
+let askedAt = 0; // when a tap last asked stopped audio to start
 /** Start (or, after a call or a locked screen, restart) audio. Phones only allow this during a tap. */
 function unlock() {
   claimSession();
-  if (!settings().sound && !settings().voice) return;
-  if (ctx && (stale || frozen(ctx))) { ctx.close().catch(() => {}); ctx = null; voiceSrc = null; }
+  if (!wanted()) return;
+  // Start afresh if it may be dead: after time away, standing still, or still stopped since an earlier tap.
+  const stuck = ctx && ctx.state !== 'running' && askedAt && Date.now() - askedAt > 700;
+  if (ctx && (stale || stuck || frozen(ctx))) { const old = ctx; ctx = null; voiceSrc = null; old.close().catch(() => {}); }
   stale = false;
   const a = ac();
-  if (!a || a.state === 'running') return;
-  a.resume().catch(() => {});
+  if (!a || a.state === 'running') { askedAt = 0; return; }
+  if (!askedAt || stuck) askedAt = Date.now();
+  a.resume().then(() => { if (a === ctx) askedAt = 0; }, () => {});
   const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0);
 }
 if (typeof document !== 'undefined') {
@@ -68,7 +87,11 @@ const buffers = new Map();
 export function loadClip(url) {
   if (!buffers.has(url)) {
     buffers.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then((b) => new Promise((ok, no) => { const a = ac(); if (!a) no(new Error('no audio')); else a.decodeAudioData(b, ok, no); }))
+      .then((b) => new Promise((ok, no) => {
+        // Decoded apart from the live audio, which may be replaced halfway through and never answer.
+        const C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        new C(1, 1, 44100).decodeAudioData(b, ok, no);
+      }))
       .catch(() => { buffers.delete(url); return null; }));
   }
   return buffers.get(url);

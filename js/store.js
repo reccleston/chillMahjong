@@ -4,7 +4,7 @@ const KEY = 'chillMahjong.v1';
 /** The Climb (js/climb.js): the length is fixed for the run; match holds the score between hands. */
 export const freshClimb = () => ({ length: null, table: 0, tries: 0, setup: null, match: null, done: false });
 const DEFAULTS = {
-  settings: { level: 'normal', speed: 'normal', length: 'one', minFan: 0, labels: true, sound: true, voice: true, voiceLang: 'zh', myVoice: 'girl', clips: true, coach: false, onlineName: '', onlineChar: 'lily' },
+  settings: { level: 'normal', speed: 'normal', length: 'one', minFan: 0, labels: true, sound: true, voice: true, overSilent: false, voiceLang: 'zh', myVoice: 'girl', clips: true, coach: false, onlineName: '', onlineChar: 'lily' },
   story: { done: {} },
   stats: { hands: 0, wins: 0, best: 0 },
   climb: freshClimb(),

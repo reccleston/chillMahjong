@@ -2,6 +2,28 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.14.1, game sounds mix with your music
+
+**What changed**
+- iPhone: the page now asks for an "ambient" audio session, which mixes with other apps, instead of "playback" (since
+  v0.12.0), which pauses them. Settings has "Mix with my music" (default) or "Ignore silent mode".
+- Interrupted audio is resumed by itself over the next seconds, not only on a tap. If it's still stopped at the next tap,
+  it's replaced. Voice clips are decoded separately, so replacing the audio can't leave a clip stuck.
+- The table menu on an iPhone says why there might be no sound.
+
+**Why**
+- The game paused the owner's Spotify, and the host phone's sound came and went. The likely link: the game and the
+  music app kept interrupting each other. Not confirmed.
+
+**Decisions and findings**
+- iPhones can't both mix with music and ignore the silent switch from a web page, so it's a setting.
+- WebKit has open bugs where audio stays "interrupted", or silent, after a page comes back from the background.
+
+**Tested**
+- In the browser with a stand-in for the iPhone's audio session: the right type for each setting. Audio stopped mid-game
+  came back without a tap, and audio that refused to resume was replaced on a later tap and played.
+- Not tested: a real iPhone, or Spotify.
+
 ## 2026-12-15: v0.14.0, online games survive dropouts and network changes
 
 **What changed**

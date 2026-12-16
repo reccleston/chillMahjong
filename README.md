@@ -109,8 +109,9 @@ in Safari, then Share → Add to Home Screen.
 - **Voice credit**: the Mandarin calls are AI-performed, not recordings of people, made with Qwen3-TTS (Apache 2.0).
   See `tools/voices/README.md`.
 - **Sound**: tile clicks and chimes come only from a game on screen. The learning animations are silent, and a
-  game left open in another tab stays quiet. On an iPhone the game plays even with the silent switch on (iOS 16.4 or
-  later); that pauses other apps' music, so turn off both Sound and the spoken calls to keep it playing.
+  game left open in another tab stays quiet. On an iPhone (iOS 16.4 or
+  later) the game's sounds mix with music from Spotify and other apps, but silent mode mutes them. Settings has a switch
+  to play in silent mode instead, which pauses other apps' music: iPhones don't allow both.
 - **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
 
 ## Rules used

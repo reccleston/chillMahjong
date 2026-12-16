@@ -9,7 +9,7 @@ import { settings, setSetting, recordHand, markChapter } from './store.js';
 import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
 import { topbar, seg, wireSegs, sleep, wireTooltips, lengthHelp, markLength } from './ui.js';
 import { CLIMB, climbGame, saveClimbMatch, settleClimb } from './climb.js';
-import { clack as clackRaw, chime as chimeRaw } from './sound.js';
+import { clack as clackRaw, chime as chimeRaw, canPickMix, soundSettingsChanged } from './sound.js';
 import { callOut, loadCalls } from './calls.js';
 import { celebrate } from './fireworks.js';
 import { fitBoard } from './boardfit.js';
@@ -660,6 +660,7 @@ function startGame(viewRoot, cfg) {
       ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], V.coach)}
       <label>Sound and calls</label>
       ${seg('sounds', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], settings().sound || settings().voice)}
+      ${canPickMix() && !settings().overSilent ? '<p class="hint">No sound? Turn off silent mode on your iPhone, or change this in Settings.</p>' : ''}
       <div class="row">
         <button class="btn primary" data-m="resume">${cfg.online ? 'Back to the game' : 'Resume'}</button>
         <a class="btn ghost" href="#rules?from=play">Rules</a>
@@ -668,7 +669,7 @@ function startGame(viewRoot, cfg) {
       </div></div></div>`;
     wireSegs(overlay, (k, v) => {
       if (k === 'speed') { V.speed = v; setSetting('speed', v); }
-      if (k === 'sounds') { setSetting('sound', v); setSetting('voice', v); if (v) chime(); }
+      if (k === 'sounds') { setSetting('sound', v); setSetting('voice', v); soundSettingsChanged(); if (v) chime(); }
       if (k === 'coach') { V.coach = v; V.tipsHidden = false; if (!v) V.advice = null; if (!cfg.story) setSetting('coach', v); }
     });
     roomBox();

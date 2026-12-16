@@ -8,13 +8,14 @@ import { mountTiles } from './gallery.js';
 import { mountStory } from './story.js';
 import { mountClimb } from './climbpage.js';
 import { mountOnline } from './onlinepage.js';
+import { canPickMix, soundSettingsChanged } from './sound.js';
 import { CLIMB } from './climb.js';
 import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.14.0';
+export const APP_VERSION = '0.14.1';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -117,6 +118,9 @@ function mountSettings(root) {
         ${seg('myVoice', [{ v: 'girl', label: 'Girl' }, { v: 'boy', label: 'Boy' }], s.myVoice)}
         <div class="hear"><button class="btn ghost sm" data-hear="girl">🔊 Hear a girl's call</button><button class="btn ghost sm" data-hear="boy">🔊 Hear a boy's call</button></div>
       </div>
+      ${canPickMix() ? `<label>Sound on this iPhone</label>
+      ${seg('overSilent', [{ v: false, label: 'Mix with my music' }, { v: true, label: 'Ignore silent mode' }], s.overSilent)}
+      <p class="hint"><b>Mix with my music</b> plays the game over Spotify and other apps, but your iPhone mutes it in silent mode. <b>Ignore silent mode</b> always plays, but pauses your music. iPhones don't allow both.</p>` : ''}
       <p class="hint">Mandarin calls are performed: each character has their own voice, some cheerful, some out to win. Cantonese uses your device's own voice, which sounds plainer. One language at a time: switching one on switches the other off. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
     </section>
     <section class="panel">
@@ -139,6 +143,7 @@ function mountSettings(root) {
     }
     setSetting(k, v);
     if (k === 'length') markLength(root, v);
+    if (['sound', 'voice', 'overSilent'].includes(k)) soundSettingsChanged();
     if (k === 'voice') root.querySelector('.voice-langs').classList.toggle('off', !v);
   });
   root.querySelectorAll('[data-hear]').forEach((b) => {
