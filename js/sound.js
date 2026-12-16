@@ -45,8 +45,6 @@ function claimSession() {
   const want = !wanted() ? 'auto' : settings().overSilent ? 'playback' : 'ambient';
   try { if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } catch { /* older Safari */ }
 }
-// Before any sound is made, not at the first one.
-if (typeof document !== 'undefined') claimSession();
 /** Is the game sharing the iPhone's sound with other apps? Then the device's speaking voice is out: it stops their music. */
 export const mixing = () => canPickMix() && !settings().overSilent;
 /** What the sound is doing, for the line in Settings. */

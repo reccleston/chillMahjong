@@ -166,6 +166,7 @@ points per level.
 | `js/broker.js` | Online: a tiny MQTT client for the public relays |
 | `js/room.js` | Online: who's in the room, the host's game shared with guests, time limits, dropouts |
 | `js/onlinepage.js` | The Play with friends page and the room |
+| `soundtest.html` | A guided test, started from Settings on an iPhone, of which way of playing sound leaves other apps' music alone |
 | `js/boardfit.js` | Works out the largest discard tiles and wall that fit |
 | `js/fireworks.js` | The winner's golden fireworks and sparkles |
 | `js/calls.js`, `js/callclips.js`, `audio/calls/` | Spoken calls: who says what, where each call sits in a sound file, and the files |

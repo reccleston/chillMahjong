@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sound test · chillMahjong</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+  main { max-width: 480px; margin: 0 auto; }
+  main .btn { margin-top: 10px; }
+  pre { white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.4); user-select: all; -webkit-user-select: all; }
+</style>
+</head>
+<body>
+<main id="m"></main>
+<!-- Finds out which way of playing sound leaves a phone's music alone. It shares no code with the game, whose own sound
+     would get in the way, and each test starts on a fresh page. Started from Settings; index.html sends the next launch here. -->
+<script>
+const KEY = 'chillMahjong.soundTest';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const save = (s) => localStorage.setItem(KEY, JSON.stringify(s));
+// In this order, so the earlier ones aren't affected by what the later ones ask the phone for.
+const TESTS = [
+  { id: 'A', name: 'auto, web audio' },
+  { id: 'B', name: 'ambient, web audio', type: 'ambient' },
+  { id: 'C', name: 'ambient, web audio never stopping', type: 'ambient', steady: true },
+  { id: 'D', name: 'ambient, audio element', type: 'ambient', element: true },
+  { id: 'E', name: 'transient, web audio', type: 'transient' },
+];
+const ANSWERS = { kept: 'It kept playing the whole time', once: 'It stopped, but stayed on after I restarted it', stops: 'It stopped again after I restarted it' };
+const m = document.getElementById('m'), $ = (q) => document.querySelector(q);
+const s = load(); s.results ||= {}; s.step ||= 0;
+const go = () => { save(s); location.replace('soundtest.html'); };
+const session = navigator.audioSession;
+let stopSound = () => {};
+
+/** A second of tile clicks and a chime, as samples. */
+function samples(rate) {
+  const d = new Float32Array(Math.floor(rate * 0.9));
+  for (let i = 0; i < d.length; i++) {
+    const t = i / rate;
+    d[i] = (t < 0.06 ? (Math.random() * 2 - 1) * (1 - t / 0.06) ** 4 * 0.6 : 0) + (t > 0.1 ? Math.sin(2 * Math.PI * 784 * t) * Math.exp(-(t - 0.1) * 6) * 0.35 : 0);
+  }
+  return d;
+}
+function wavURL() {
+  const rate = 44100, d = samples(rate), v = new DataView(new ArrayBuffer(44 + d.length * 2));
+  const str = (o, x) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, 36 + d.length * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, d.length * 2, true);
+  d.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+  return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }));
+}
+
+/** Start the test's sound, every 2.5 seconds. Must run inside a tap. */
+function start(t) {
+  if (t.type && session) session.type = t.type;
+  let play, ctx = null;
+  if (t.element) {
+    const el = new Audio(wavURL());
+    play = () => { el.currentTime = 0; el.play().catch(() => {}); };
+  } else {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx.resume();
+    const d = samples(ctx.sampleRate), buf = ctx.createBuffer(1, d.length, ctx.sampleRate);
+    buf.getChannelData(0).set(d);
+    if (t.steady) { const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = 0.0005; o.frequency.value = 40; o.connect(g).connect(ctx.destination); o.start(); }
+    play = () => { if (ctx.state !== 'running') ctx.resume().catch(() => {}); const b = ctx.createBufferSource(); b.buffer = buf; b.connect(ctx.destination); b.start(); };
+  }
+  play();
+  const iv = setInterval(play, 2500);
+  stopSound = () => { clearInterval(iv); if (ctx) ctx.close().catch(() => {}); };
+  return () => `${session ? session.type : 'no session'}${ctx ? `, ${ctx.state}, ${ctx.sampleRate}` : ''}`;
+}
+
+const panel = (html) => { m.innerHTML = `<section class="panel">${html}</section>`; };
+const quit = '<button class="btn ghost wide" id="quit">Stop and go back to the game</button>';
+const wireQuit = () => { $('#quit').onclick = () => { stopSound(); localStorage.removeItem(KEY); location.replace('./'); }; };
+
+if (!s.opened) {
+  panel(`<h2>Sound test</h2><p>Nothing here has made a sound yet. When you opened the app just now, what did your music do?</p>
+    <button class="btn primary wide" data-a="kept playing">It kept playing</button><button class="btn primary wide" data-a="stopped">It stopped</button>${quit}`);
+  document.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { s.opened = b.dataset.a; go(); }; });
+} else if (s.step < TESTS.length) {
+  const t = TESTS[s.step];
+  panel(`<h2>Test ${s.step + 1} of ${TESTS.length}</h2><p>Start your music if it isn't playing. You can do that from Control Center, without leaving this page. Then tap:</p>
+    <button class="btn primary wide" id="start">My music is playing: start the game sounds</button>${quit}`);
+  $('#start').onclick = () => {
+    const info = start(t);
+    panel(`<h2>Test ${s.step + 1} of ${TESTS.length}</h2><p>A chime plays every few seconds. If your music stops, start it again <b>once</b> from Control Center and listen for about 10 seconds.</p><p><b>What did your music do?</b></p>
+      ${Object.entries(ANSWERS).map(([k, v]) => `<button class="btn primary wide" data-a="${k}">${v}</button>`).join('')}
+      <p class="hint"><label><input type="checkbox" id="mute"> I couldn't hear the chime</label></p>${quit}`);
+    document.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { s.results[t.id] = `${b.dataset.a}${$('#mute').checked ? ', NOT HEARD' : ''} (${info()})`; s.step++; stopSound(); go(); }; });
+    wireQuit();
+  };
+} else {
+  const ios = (navigator.userAgent.match(/(?:OS|Version)[ /][\d_.]+/g) || []).join(' ');
+  const text = [`opened: ${s.opened}`, ...TESTS.map((t) => `${t.id} ${t.name}: ${s.results[t.id]}`), `${navigator.standalone ? 'home screen app' : 'browser'} · ${ios}`].join('\n');
+  // Done, so the next launch is the game again.
+  save({ ...s, done: true });
+  panel(`<h2>All done, thank you</h2><p>Take a screenshot of this, or copy it, and send it over.</p><pre>${text}</pre><button class="btn call wide" id="copy">Copy</button>${quit.replace('Stop and go back', 'Back')}`);
+  $('#copy').onclick = (e) => navigator.clipboard.writeText(text).then(() => { e.target.textContent = 'Copied'; }, () => {});
+}
+wireQuit();
+</script>
+</body>
+</html>

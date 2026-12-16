@@ -2,6 +2,25 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.14.4, an on-phone test for the music problem (not solved yet)
+
+**What changed**
+- `soundtest.html`, started from Settings on iPhones: tries five ways of playing sound against the player's own music, each
+  on a fresh page, and ends with a summary to send back. The next launch goes straight to it, before the game touches sound.
+- Undid v0.14.3's audio request at launch. It's made at the first tap again.
+
+**Why**
+- On iOS 27.3 with v0.14.3 in "ambient" mode and Mandarin on, Spotify still stops: when the app opens, and at each tile sound
+  or call. That rules out both causes v0.14.3 aimed at (speech, an old copy).
+
+**Decisions and findings**
+- WebKit's published source says this setup should mix, so the phone isn't doing what the source suggests. No iPhone or
+  simulator here, so the owner's phone has to say which method works, rather than another guess.
+- Another developer saw music stop only in the Home Screen app, not a Safari tab. Theirs was a camera input; we have none.
+
+**Tested**
+- In the browser at 375x812: setup in Settings, the redirect at launch, all five sounds, the summary, back to the game.
+
 ## 2026-12-16: v0.14.3, nothing left that should stop your music, and updates that arrive
 
 **What changed**

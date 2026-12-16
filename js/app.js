@@ -16,7 +16,7 @@ import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.14.3';
+export const APP_VERSION = '0.14.4';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -128,8 +128,18 @@ function mountSettings(root) {
       <h2>Lessons</h2>
       <button class="btn ghost" id="reset-story">Reset lesson progress</button>
     </section>
+    ${canPickMix() ? `<section class="panel">
+      <h2>Does the game stop your music?</h2>
+      <p>This 3-minute test tries five ways of playing sound to find one your iPhone allows alongside your music.</p>
+      <button class="btn ghost" id="soundtest">Set up the sound test</button>
+    </section>` : ''}
     <p class="ver" id="status"></p>
   </div>`;
+  const st = root.querySelector('#soundtest');
+  if (st) st.onclick = () => {
+    localStorage.setItem('chillMahjong.soundTest', '{}');
+    st.parentNode.innerHTML = '<h2>Ready</h2><p><b>1.</b> Close this app fully: swipe it away in the app switcher.<br><b>2.</b> Start your music.<br><b>3.</b> Open the app again. The test starts by itself.</p>';
+  };
   // For tracking down sound trouble on a phone.
   const status = () => { root.querySelector('#status').textContent = `v${APP_VERSION} · ${soundStatus()}`; };
   status();
