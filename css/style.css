@@ -238,6 +238,7 @@ body.labels .tile .lab {
 }
 .table::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 5px); }
 .menu-btn { position: absolute; z-index: 5; top: calc(6px + var(--safe-t)); left: calc(6px + var(--safe-l)); width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.35); color: var(--gold2); cursor: pointer; }
+.sound-yielded .menu-btn::after { content: '🔇'; position: absolute; right: -6px; bottom: -6px; font-size: 13px; }
 
 .opp { min-width: 0; background: rgba(10, 20, 16, 0.45); border: 1px solid rgba(217, 168, 78, 0.18); border-radius: 12px; padding: 8px; transition: box-shadow 0.25s, border-color 0.25s; }
 .opp-left { grid-area: left; margin-top: 40px; }

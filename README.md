@@ -111,10 +111,10 @@ in Safari, then Share → Add to Home Screen.
   See `tools/voices/README.md`.
 - **Sound**: tile clicks and chimes come only from a game on screen. The learning animations are silent, and a
   game left open in another tab stays quiet. On an iPhone (iOS 16.4 or
-  later) the game's sounds mix with music from Spotify and other apps, but silent mode mutes them. Settings has a switch
-  to play in silent mode instead, which pauses other apps' music: iPhones don't allow both. Cantonese calls use the iPhone's speaking voice, which always
-  stops music, so they're silent while mixing. The bottom of Settings shows the version and what the sound is doing,
-  and on iPhones there's a log of the last sound events.
+  later) music from Spotify and other apps comes first. The iPhone plays one or the other: the music stops when the game's
+  sound starts, and if you press play on it again the game goes quiet, shows 🔇 on ☰ and leaves it alone. The ☰ menu brings
+  the game's sound back. Silent mode mutes the game, and Cantonese calls stay silent. "Ignore silent mode" in Settings
+  always plays the game and stops the music. Settings also shows the version, what the sound is doing and a sound log.
 - **Settings**: corner labels on tiles (helpful while learning Chinese numerals), sound, defaults.
 
 ## Rules used

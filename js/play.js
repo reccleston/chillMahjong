@@ -9,7 +9,7 @@ import { settings, setSetting, recordHand, markChapter } from './store.js';
 import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
 import { topbar, seg, wireSegs, sleep, wireTooltips, lengthHelp, markLength } from './ui.js';
 import { CLIMB, climbGame, saveClimbMatch, settleClimb } from './climb.js';
-import { clack as clackRaw, chime as chimeRaw, canPickMix, mixing, soundSettingsChanged } from './sound.js';
+import { clack as clackRaw, chime as chimeRaw, canPickMix, mixing, soundSettingsChanged, soundYielded, takeSoundBack } from './sound.js';
 import { callOut, loadCalls } from './calls.js';
 import { celebrate } from './fireworks.js';
 import { fitBoard } from './boardfit.js';
@@ -660,7 +660,7 @@ function startGame(viewRoot, cfg) {
       ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], V.coach)}
       <label>Sound and calls</label>
       ${seg('sounds', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], settings().sound || settings().voice)}
-      ${canPickMix() && !settings().overSilent ? '<p class="hint">No sound? Turn off silent mode on your iPhone, or change this in Settings.</p>' : ''}
+      ${soundYielded() && (settings().sound || settings().voice) ? '<p class="hint" id="yielded">Another app has the sound, so the game is quiet. <button class="btn ghost sm" data-m="sound">🔊 Play the game\'s sound instead</button></p>' : canPickMix() && !settings().overSilent ? '<p class="hint">No sound? Turn off silent mode on your iPhone, or change this in Settings.</p>' : ''}
       <div class="row">
         <button class="btn primary" data-m="resume">${cfg.online ? 'Back to the game' : 'Resume'}</button>
         <a class="btn ghost" href="#rules?from=play">Rules</a>
@@ -673,6 +673,8 @@ function startGame(viewRoot, cfg) {
       if (k === 'coach') { V.coach = v; V.tipsHidden = false; if (!v) V.advice = null; if (!cfg.story) setSetting('coach', v); }
     });
     roomBox();
+    const back = overlay.querySelector('[data-m=sound]');
+    if (back) back.onclick = () => { takeSoundBack(); chime(); overlay.querySelector('#yielded').textContent = 'The game has the sound again.'; };
     overlay.querySelector('[data-m=resume]').onclick = () => {
       overlay.innerHTML = '';
       unpause();

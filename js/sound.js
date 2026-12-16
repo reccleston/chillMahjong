@@ -14,8 +14,8 @@ function note(what) {
 /** The sound log as text, oldest first. */
 export const soundLog = () => events.map((e) => `${new Date(e.at).toTimeString().slice(0, 8)} ${e.what}`).join('\n');
 // After a trip to another app (to send an invite, say), an iPhone can hand the page back with audio that claims to be
-// running and plays nothing. So after time away, the next tap starts a fresh one. Not while mixing with music, though:
-// there, each new one seems to stop the music, so one is kept for as long as it works.
+// running and plays nothing. So after time away, the next tap starts a fresh one. Not when music is the
+// first choice, though: each new one stops the music.
 let stale = false, lastSeen = { ctx: null, at: 0, t: -1 };
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { note(document.hidden ? 'left the app' : 'came back'); if (!document.hidden) revive(); else if (!mixing()) stale = true; });
@@ -34,20 +34,41 @@ function ac() {
     const a = ctx = new C();
     // Another app's sound, a call or Siri can interrupt ours. Pick it up again without waiting for a tap.
     note('new audio');
-    if (mixing()) hum(a);
-    a.onstatechange = () => { note(`audio is ${a.state}`); if (a === ctx && a.state !== 'running') revive(); };
+    a.onstatechange = () => {
+      note(`audio is ${a.state}`);
+      if (a !== ctx) return;
+      if (a.state === 'running') { hasRun = true; setYielded(false); } else if (mayAsk()) revive(); else if (a.state !== 'closed') setYielded(true);
+    };
   }
   return ctx;
 }
 
-/**
- * A tone far too quiet to hear. Going from silence to sound counts as starting to play on an iPhone, which seems to be
- * what stopped the player's music at each tile. With this, the game is never silent.
- */
-function hum(a) {
-  const o = a.createOscillator(), g = a.createGain();
-  o.frequency.value = 40; g.gain.value = 0.0005;
-  o.connect(g).connect(a.destination); o.start();
+// On iOS 27.3 the game and the player's music take turns, even in the mode meant for mixing: whichever starts last stops
+// the other (measured on the owner's phone, see PROJECT_LOG.md). So when music is the first choice, the game asks for the
+// sound once. If another app takes it after that, the game stays quiet until the player asks for it back.
+let hasRun = false, yielded = false;
+const mayAsk = () => !mixing() || !hasRun;
+function setYielded(v) {
+  if (yielded === v) return;
+  yielded = v;
+  note(v ? 'another app has the sound' : 'the game has the sound');
+  document.body?.classList.toggle('sound-yielded', v);
+}
+/** Is the game quiet because another app has the sound? */
+export const soundYielded = () => yielded;
+/** The player asked for the game's sound back. Call it from a tap. This stops their music. */
+export function takeSoundBack() { hasRun = false; setYielded(false); stale = true; unlock(); }
+// Losing the sound doesn't always change the state: it can say "running" while its clock stands still.
+let clock = { ctx: null, t: -1, still: 0 };
+if (typeof document !== 'undefined') {
+  setInterval(() => {
+    if (!ctx || document.hidden || !mixing() || !hasRun) { clock.ctx = null; return; }
+    const moved = clock.ctx !== ctx || ctx.currentTime !== clock.t;
+    const known = clock.ctx === ctx;
+    clock = { ctx, t: ctx.currentTime, still: moved ? 0 : clock.still + 1 };
+    if (clock.still >= 2) setYielded(true);
+    else if (known && moved && ctx.state === 'running') setYielded(false);
+  }, 1000);
 }
 
 let reviving = [];
@@ -55,30 +76,28 @@ let reviving = [];
 function revive() {
   reviving.forEach(clearTimeout);
   reviving = [0, 400, 1500, 4000, 9000].map((ms) => setTimeout(() => {
-    if (ctx && !document.hidden && ctx.state !== 'running' && ctx.state !== 'closed' && wanted()) { note('asked to resume'); ctx.resume().catch(() => {}); }
+    if (ctx && !document.hidden && ctx.state !== 'running' && ctx.state !== 'closed' && wanted() && mayAsk()) { note('asked to resume'); ctx.resume().catch(() => {}); }
   }, ms));
 }
 
 const wanted = () => settings().sound || settings().voice;
 
-/** iPhones can mix the game with music from other apps, or play it with the silent switch on, but not both. */
+/** Is this a device that lets the player choose between their music and sound in silent mode? */
 export const canPickMix = () => typeof navigator !== 'undefined' && !!navigator.audioSession;
-// On iOS 27.3, 'ambient' stops Spotify once, when our sound starts, and then leaves it alone. The default type stops it
-// again and again. See soundtest.html and PROJECT_LOG.md.
 function claimSession() {
   if (!canPickMix()) return;
   const want = !wanted() ? 'auto' : settings().overSilent ? 'playback' : 'ambient';
   try { if (navigator.audioSession.type !== want) { note(`mode ${want}`); navigator.audioSession.type = want; } } catch { /* older Safari */ }
 }
-/** Is the game sharing the iPhone's sound with other apps? Then the device's speaking voice is out: it stops their music. */
+/** Does the player's music come first? Then the device's speaking voice is out: it stops their music. */
 export const mixing = () => canPickMix() && !settings().overSilent;
 /** What the sound is doing, for the line in Settings. */
-export const soundStatus = () => `${canPickMix() ? `mode ${navigator.audioSession.type}, session ${navigator.audioSession.state || 'unknown'}` : 'standard mode'}, sound ${ctx ? ctx.state : 'not started'}`;
+export const soundStatus = () => `${canPickMix() ? `mode ${navigator.audioSession.type}, session ${navigator.audioSession.state || 'unknown'}` : 'standard mode'}, sound ${yielded ? 'given to another app' : ctx ? ctx.state : 'not started'}`;
 /** The sound settings changed: use them from this tap on. */
 export function soundSettingsChanged() {
   const was = canPickMix() && navigator.audioSession.type;
   claimSession();
-  if (!mixing() || navigator.audioSession.type !== was) stale = true;
+  if (!mixing() || navigator.audioSession.type !== was) { stale = true; hasRun = false; setYielded(false); }
   unlock();
 }
 
@@ -90,7 +109,8 @@ function unlock(e) {
   if (!wanted()) return;
   // Start afresh if it may be dead: after time away, standing still, or still stopped since an earlier tap.
   const stuck = ctx && ctx.state !== 'running' && askedAt && Date.now() - askedAt > 700;
-  const still = ctx && frozen(ctx);
+  if (!mayAsk() && !stale && ctx) return;
+  const still = ctx && !mixing() && frozen(ctx);
   if (ctx && (stale || stuck || still)) { note(`replacing audio: ${stale ? 'been away' : stuck ? 'stuck' : 'clock stopped'}`); const old = ctx; ctx = null; voiceSrc = null; old.close().catch(() => {}); }
   stale = false;
   const a = ac();
@@ -107,7 +127,9 @@ if (typeof document !== 'undefined') {
 async function whenReady(play) {
   const a = ac();
   if (!a) return false;
+  if (yielded) return false;
   if (a.state !== 'running') {
+    if (!mayAsk()) return false;
     const ok = await Promise.race([a.resume().then(() => true, () => false), new Promise((r) => setTimeout(r, 400, false))]);
     if (!ok || a.state !== 'running') return false;
   }

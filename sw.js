@@ -1,5 +1,5 @@
 // Offline cache for chillMahjong. Bump VERSION with APP_VERSION in js/app.js.
-const VERSION = '0.14.6';
+const VERSION = '0.14.7';
 const CACHE = `chillmahjong-${VERSION}`;
 const SHELL = [
   './', 'index.html', 'soundtest.html', 'manifest.webmanifest', 'css/style.css',

@@ -16,7 +16,7 @@ import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
 
-export const APP_VERSION = '0.14.6';
+export const APP_VERSION = '0.14.7';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -120,8 +120,8 @@ function mountSettings(root) {
         <div class="hear"><button class="btn ghost sm" data-hear="girl">🔊 Hear a girl's call</button><button class="btn ghost sm" data-hear="boy">🔊 Hear a boy's call</button></div>
       </div>
       ${canPickMix() ? `<label>Sound on this iPhone</label>
-      ${seg('overSilent', [{ v: false, label: 'Mix with my music' }, { v: true, label: 'Ignore silent mode' }], s.overSilent)}
-      <p class="hint"><b>Mix with my music</b> plays the game over Spotify and other apps, but your iPhone mutes it in silent mode. <b>Ignore silent mode</b> always plays, but pauses your music. iPhones don't allow both. If your music stops when the game's sound first starts, press play again in Control Center. Cantonese calls use the iPhone's own voice, which always stops music, so they stay silent while mixing.</p>` : ''}
+      ${seg('overSilent', [{ v: false, label: 'Music first' }, { v: true, label: 'Ignore silent mode' }], s.overSilent)}
+      <p class="hint"><b>Music first:</b> your iPhone plays either your music or the game, not both at once. Your music stops when the game's sound starts. Press play on it again and the game goes quiet and leaves it alone. 🔇 on the ☰ button means the game is quiet: open the menu to bring its sound back. Silent mode mutes the game, and Cantonese calls stay silent. <b>Ignore silent mode:</b> the game always plays and stops your music. For music with no interruptions, turn off both Sound and Say calls aloud.</p>` : ''}
       <p class="hint">Mandarin calls are performed: each character has their own voice, some cheerful, some out to win. Cantonese uses your device's own voice, which sounds plainer. One language at a time: switching one on switches the other off. See <a href="#words">Words &amp; Sayings</a> for what they mean.</p>
     </section>
     <section class="panel">

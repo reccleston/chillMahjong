@@ -2,6 +2,30 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.14.7, the game stops taking the sound back from your music
+
+**What changed**
+- "Mix with my music" is now "Music first". The game starts its sound once. If another app takes the sound after that, the
+  game stays quiet: no resuming, no replacing its audio. 🔇 on ☰ shows it, and the menu has a button to take the sound back.
+- If the phone hands the sound back by itself, the game carries on.
+- Removed v0.14.6's constant quiet tone. It didn't help.
+
+**Why**
+- The owner's screen recording, lined up with the v0.14.6 sound log. The music stopped three times, each as the game started
+  or restarted its audio: at the first taps, when it resumed after Spotify interrupted it, and when a tap found its clock
+  standing still and replaced it. While the music played, the game's clock was stopped though it said "running".
+
+**Decisions and findings**
+- On this phone (iOS 27.3, Home Screen app, Bluetooth speaker) the two never played together in the recording, though
+  "ambient" should allow it. The sound test's "stopped once, then stayed on" probably meant the chime had gone silent.
+- The game still starts its sound without knowing if music is on (a page can't tell), so the music still stops once.
+- Not tried: a Safari tab, and the phone's own speaker.
+
+**Tested**
+- At 375x812 with stand-ins for an interruption and for a stopped clock that says "running": no resumes and no new audio while
+  quiet, 🔇 shown, sound back by itself and from the menu button. No errors.
+- Not tested yet: the iPhone.
+
 ## 2026-12-16: v0.14.6, the game's audio is never silent while mixing with music
 
 **What changed**
