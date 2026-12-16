@@ -2,6 +2,19 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.14.2, seat winds on the results cards
+
+**What changed**
+- Every player's row on the hand results and the final card shows their seat wind (東 East and so on), in the same colours
+  as the name cards. The final card shows the last hand's winds and, after more than one hand, says so.
+
+**Why**
+- The owner wants to see where everyone sat when looking at the points exchanged.
+
+**Tested**
+- An online East round of 12 hands: from the eighth hand on, checked automatically that both players' cards matched the
+  winds on the table. A solo hand too. 375x812 and 844x390. No console errors.
+
 ## 2026-12-16: v0.14.1, game sounds mix with your music
 
 **What changed**

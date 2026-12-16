@@ -700,9 +700,10 @@ function startGame(viewRoot, cfg) {
     return `<div class="win-hand">${melds}${html}${flowersHTML(res.flowers)}</div>`;
   }
 
-  function scoresHTML(res) {
+  // over: these are the final scores, not one hand's.
+  function scoresHTML(res, over = false) {
     const order = [0, 1, 2, 3].sort((a, b) => res.scores[b] - res.scores[a]);
-    return `<div class="score-list">${order.map((s) => `<div class="sl-row ${s === 0 ? 'you' : ''}">${avatar(cast[s])}<span>${names[s]}</span><b>${res.scores[s]}</b>${res.delta[s] ? `<em class="${res.delta[s] > 0 ? 'up' : 'down'}">${res.delta[s] > 0 ? '+' : ''}${res.delta[s]}</em>` : '<em></em>'}</div>`).join('')}</div>`;
+    return `<div class="score-list">${order.map((s) => `<div class="sl-row ${s === 0 ? 'you' : ''}">${avatar(cast[s])}<span>${names[s]}${V.winds ? ` <small class="sl-wind"><span class="wind w${V.winds[s]}">${WIND_CN[V.winds[s]]}</span> ${WINDS[V.winds[s]]}</small>` : ''}</span><b>${res.scores[s]}</b>${res.delta[s] ? `<em class="${res.delta[s] > 0 ? 'up' : 'down'}">${res.delta[s] > 0 ? '+' : ''}${res.delta[s]}</em>` : '<em></em>'}</div>`).join('')}</div>${V.winds && over && game.handNo > 1 ? '<p class="hint">Winds are where everyone sat in the last hand. They move round when the deal passes.</p>' : ''}`;
   }
 
   const cameFirst = () => [1, 2, 3].every((s) => game.scores[0] > game.scores[s]);
@@ -744,6 +745,7 @@ function startGame(viewRoot, cfg) {
 
   async function showHandEnd(res) {
     V.turn = null; V.claim = null; V.advice = null;
+    V.winds = [0, 1, 2, 3].map((s) => game.seatWind(s)); // kept for the results: the deal moves on before the final card
     V.preDeal = true; // the next hand's flowers wait for its deal
     const gaveIt = !res.drawGame && res.from === 0; // you threw the tile that someone won on
     V.fatal = gaveIt;
@@ -847,7 +849,7 @@ function startGame(viewRoot, cfg) {
       <h2>${won ? (last ? '🏆 You bested the aunties!' : `Table ${cfg.climb + 1} beaten!`) : tied ? 'So close: nobody came out ahead' : 'Not this time'}</h2>
       <p class="sub">Table ${cfg.climb + 1} of ${CLIMB.length}: ${stage.title}</p>
       <div class="story-outro">${avatar(stage.host || 'nainai')}<p>${won ? stage.win : `You need first place, on your own, to move up. You keep your spot at this table, and ${last ? 'the aunties are' : 'new faces are'} ready for another game.`}</p></div>
-      ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
+      ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] }, true)}
       ${tallyHTML()}
       ${won ? '' : dareHTML()}
       <div class="row">${won ? `<a class="btn primary" href="#climb">${last ? 'See your climb' : 'Up to the next table'}</a>` : '<button class="btn primary" id="again">Try again</button><a class="btn ghost" href="#climb">Back to the climb</a>'}</div></div></div>`;
@@ -864,7 +866,7 @@ function startGame(viewRoot, cfg) {
     overlay.innerHTML = `<div class="modal"><div class="sheet">
       <h2>${['You came first!', 'Second place', 'Third place', 'Fourth place'][place]}</h2>
       <p class="sub">${game.handNo} hand${game.handNo === 1 ? '' : 's'} ${cfg.online ? `with ${names.slice(1).join(', ')}` : `played against ${LEVELS[cfg.level].label} bots`}</p>
-      ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] })}
+      ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] }, true)}
       ${tallyHTML()}
       <p class="small next-deal">${nextDealText()}</p>
       ${dareHTML()}

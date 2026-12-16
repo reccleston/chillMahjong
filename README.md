@@ -53,6 +53,7 @@ in Safari, then Share → Add to Home Screen.
   - Throwing the winning tile stops the game for a moment: your tile is shown large with 出銃, and the results
     open with a red "You handed … the win" box.
   - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.
+    Each player's row shows the seat wind they played from (on the final card, in the last hand).
   - **Hint** at any time: the coach suggests a discard or a call and says why (lonely tiles, edge shapes,
     spare tiles, how many tiles would help, which tiles you're waiting on, danger from other players).
     Hints are the same at every difficulty. On a table with a minimum fan they also plan for it: they show the path
