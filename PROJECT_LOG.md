@@ -2,6 +2,18 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.14.8, the sound testing tools are gone
+
+**What changed**
+- Removed `soundtest.html`, the sound log and the status line from Settings, and the redirect in `index.html`. They're in git
+  history (v0.14.6) if the question comes back.
+
+**Why**
+- The owner settled on playing either the game's sound or music on the iPhone, as in v0.14.7.
+
+**Tested**
+- Settings and a game in the browser, with a stand-in for the iPhone's audio controls.
+
 ## 2026-12-16: v0.14.7, the game stops taking the sound back from your music
 
 **What changed**

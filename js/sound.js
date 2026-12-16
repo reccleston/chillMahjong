@@ -3,22 +3,12 @@
 import { settings } from './store.js';
 
 let ctx;
-// The last things that happened to the sound, for Settings to show. Kept on the device, in memory only.
-const events = [];
-function note(what) {
-  const last = events.at(-1);
-  if (last && last.what === what && Date.now() - last.at < 400) return; // one tap arrives as several events
-  events.push({ at: Date.now(), what });
-  if (events.length > 60) events.shift();
-}
-/** The sound log as text, oldest first. */
-export const soundLog = () => events.map((e) => `${new Date(e.at).toTimeString().slice(0, 8)} ${e.what}`).join('\n');
 // After a trip to another app (to send an invite, say), an iPhone can hand the page back with audio that claims to be
 // running and plays nothing. So after time away, the next tap starts a fresh one. Not when music is the
 // first choice, though: each new one stops the music.
 let stale = false, lastSeen = { ctx: null, at: 0, t: -1 };
 if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', () => { note(document.hidden ? 'left the app' : 'came back'); if (!document.hidden) revive(); else if (!mixing()) stale = true; });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revive(); else if (!mixing()) stale = true; });
   addEventListener('pageshow', (e) => { if (e.persisted) stale = true; });
 }
 /** Is the audio clock standing still although it says it's running? */
@@ -33,9 +23,7 @@ function ac() {
     if (!C) return null;
     const a = ctx = new C();
     // Another app's sound, a call or Siri can interrupt ours. Pick it up again without waiting for a tap.
-    note('new audio');
     a.onstatechange = () => {
-      note(`audio is ${a.state}`);
       if (a !== ctx) return;
       if (a.state === 'running') { hasRun = true; setYielded(false); } else if (mayAsk()) revive(); else if (a.state !== 'closed') setYielded(true);
     };
@@ -51,7 +39,6 @@ const mayAsk = () => !mixing() || !hasRun;
 function setYielded(v) {
   if (yielded === v) return;
   yielded = v;
-  note(v ? 'another app has the sound' : 'the game has the sound');
   document.body?.classList.toggle('sound-yielded', v);
 }
 /** Is the game quiet because another app has the sound? */
@@ -76,7 +63,7 @@ let reviving = [];
 function revive() {
   reviving.forEach(clearTimeout);
   reviving = [0, 400, 1500, 4000, 9000].map((ms) => setTimeout(() => {
-    if (ctx && !document.hidden && ctx.state !== 'running' && ctx.state !== 'closed' && wanted() && mayAsk()) { note('asked to resume'); ctx.resume().catch(() => {}); }
+    if (ctx && !document.hidden && ctx.state !== 'running' && ctx.state !== 'closed' && wanted() && mayAsk()) ctx.resume().catch(() => {});
   }, ms));
 }
 
@@ -87,12 +74,10 @@ export const canPickMix = () => typeof navigator !== 'undefined' && !!navigator.
 function claimSession() {
   if (!canPickMix()) return;
   const want = !wanted() ? 'auto' : settings().overSilent ? 'playback' : 'ambient';
-  try { if (navigator.audioSession.type !== want) { note(`mode ${want}`); navigator.audioSession.type = want; } } catch { /* older Safari */ }
+  try { if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } catch { /* older Safari */ }
 }
 /** Does the player's music come first? Then the device's speaking voice is out: it stops their music. */
 export const mixing = () => canPickMix() && !settings().overSilent;
-/** What the sound is doing, for the line in Settings. */
-export const soundStatus = () => `${canPickMix() ? `mode ${navigator.audioSession.type}, session ${navigator.audioSession.state || 'unknown'}` : 'standard mode'}, sound ${yielded ? 'given to another app' : ctx ? ctx.state : 'not started'}`;
 /** The sound settings changed: use them from this tap on. */
 export function soundSettingsChanged() {
   const was = canPickMix() && navigator.audioSession.type;
@@ -103,15 +88,14 @@ export function soundSettingsChanged() {
 
 let askedAt = 0; // when a tap last asked stopped audio to start
 /** Start (or, after a call or a locked screen, restart) audio. Phones only allow this during a tap. */
-function unlock(e) {
-  if (e) note(`tap (${ctx ? ctx.state : 'no audio'})`);
+function unlock() {
   claimSession();
   if (!wanted()) return;
   // Start afresh if it may be dead: after time away, standing still, or still stopped since an earlier tap.
   const stuck = ctx && ctx.state !== 'running' && askedAt && Date.now() - askedAt > 700;
   if (!mayAsk() && !stale && ctx) return;
   const still = ctx && !mixing() && frozen(ctx);
-  if (ctx && (stale || stuck || still)) { note(`replacing audio: ${stale ? 'been away' : stuck ? 'stuck' : 'clock stopped'}`); const old = ctx; ctx = null; voiceSrc = null; old.close().catch(() => {}); }
+  if (ctx && (stale || stuck || still)) { const old = ctx; ctx = null; voiceSrc = null; old.close().catch(() => {}); }
   stale = false;
   const a = ac();
   if (!a || a.state === 'running') { askedAt = 0; return; }
@@ -133,7 +117,6 @@ async function whenReady(play) {
     const ok = await Promise.race([a.resume().then(() => true, () => false), new Promise((r) => setTimeout(r, 400, false))]);
     if (!ok || a.state !== 'running') return false;
   }
-  note('sound');
   play(a);
   return true;
 }
