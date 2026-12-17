@@ -74,7 +74,7 @@ export class Game {
           if (this.opts.length === 'east' || round > 3) matchOver = true;
         }
       }
-      if (this.handNo >= 40) matchOver = true; // a safety stop for very long dealer streaks
+      if (this.handNo >= (this.opts.length === 'full' ? 100 : 40)) matchOver = true; // a safety stop for very long dealer streaks
       res.matchOver = matchOver;
       res.next = { scores: this.scores.slice(), dealer, roundWind: round, handNo: this.handNo, startDealer };
       await this.waitHook('handEnd', res);

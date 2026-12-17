@@ -34,7 +34,8 @@ in Safari, then Share → Add to Home Screen.
   - Wherever a game ends with a Play again (or Try again) button, your top-scoring rival dares you out loud:
     再来一轮！ (Zài lái yì lún, "one more round!").
   - Play again keeps the traditional deal: the dealer stays after a dealer win or a draw, otherwise the deal
-    passes to the player on the right. The final results say who deals next and why.
+    passes to the player on the right. The results after every hand say who deals
+    next and why, and a gold 莊 marks the dealer's picture at the table.
   - The wall: the tiles left to draw ring the centre as stacks of two, clockwise from the top left, shrinking as
     tiles are drawn; each draw flies out of its end.
   - Leaving and coming back: a game in progress is paused, not ended, when you go to another page (Rules and Words
@@ -44,7 +45,7 @@ in Safari, then Share → Add to Home Screen.
     and Enter on a keyboard). Every story puzzle works the same way: tap a chosen tile again to deselect it.
   - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).
   - Length (explained on the Play page): **One hand** is a single deal; **East round** gives everyone a turn as
-    dealer (4+ hands, usually 5 or 6); **Full game** is four rounds (16+ hands, usually around 20). Minimum fan
+    dealer (4+ hands, usually 5 to 8); **Full game** is four rounds (16+ hands, usually 20 to 30). Minimum fan
     to win: 0, 1 or 3.
   - The board fills the space: discards and the wall are sized to the largest that fits the screen, and shrink only
     when a long hand or an open tip needs the room.

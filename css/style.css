@@ -380,6 +380,7 @@ body.labels .tile .lab {
   .who .nm b { font-size: 12px; }
   .who .nm small { font-size: 10.5px; }
   .opp .who .score { font-size: 12px; }
+  .opp .dl-word { display: none; } /* no room: the 莊 badge says it */
 }
 @media (min-width: 1000px) and (min-height: 700px) {
   .opp .avatar, .me-row .avatar { width: 40px; height: 40px; font-size: 21px; }
@@ -688,7 +689,8 @@ body.labels .tile .lab {
 .climb-facts b { color: var(--cream); }
 .climb-over { text-align: center; margin: 18px 0 0; }
 
-.opp .who .dl { color: var(--gold2); font-weight: 700; }
+.who { position: relative; }
+.who .dl { position: absolute; left: -5px; top: -5px; z-index: 1; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#ffe08a, #d9a441); color: #3a1508; font: 700 12px/1 var(--serif); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
 .opp .who .nm small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* the winner's card: gold border, fireworks and sparkles (js/fireworks.js) */

@@ -2,6 +2,30 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.15.0, you can see who deals, and Easy tables don't stall at 3 fan
+
+**What changed**
+- A gold 莊 badge on the dealer's picture, at every size. The deal opens with "Hand 2 · Mr. Ho deals".
+- After every hand, not only the last, the results say who deals next and why. Same against bots and online.
+- Easy bots at a 3-fan minimum: no calls that leave the hand too cheap to win, no random blunders, and the best discard about
+  half the time. At 0 and 1 fan they play as before.
+- The safety stop for very long matches is 100 hands for a Full game (was 40). East round keeps 40.
+- The hand counts in the length descriptions match what was measured.
+
+**Why**
+- The owner reported that the dealer never seemed to change in an East round. It did change, but on a phone the label was cut
+  off ("莊 東 E…"), the 東 in the middle is the round and stays put, and nothing between hands mentioned the deal.
+- Checking every mode found a real problem: with Easy bots and 3 fan, 73% of hands were draws, so the deal stayed 80% of the
+  time and every Full game measured was cut off at 40 hands.
+
+**Tested**
+- Bot matches at several levels, 0 to 3 fan, East and Full: the dealer was right after every hand. Easy at 3 fan now draws 29%,
+  and no Full game was cut off. Easy still wins less than Normal.
+- One hand, East and Full from each starting dealer, saved and resumed after every hand: rounds and dealers in order.
+- In the browser: an East round against bots, and one online with two tabs plus a rematch. Dealer, winds and scores matched on
+  both screens. 375x812 and 844x390.
+- Not tested: a Full game played through online (same engine and messages as the East round), or on real phones.
+
 ## 2026-12-16: v0.14.8, the sound testing tools are gone
 
 **What changed**

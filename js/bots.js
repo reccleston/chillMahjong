@@ -144,8 +144,11 @@ export function botTurn(game, seat, opts, level) {
     if (level === 'easy' ? rnd() < 0.7 : kongKeepsShape(pl, k)) return { type: 'kong', tile: k.tile };
   }
   if (level === 'easy') {
-    if (rnd() < 0.12) return { type: 'discard', tile: pick(pl.hand, rnd) };
+    // A 3-fan hand is slow to build and one blunder ruins it: with them, most hands ended in a draw and the deal got stuck.
+    const steady = game.opts.minFan >= 3;
+    if (!steady && rnd() < 0.12) return { type: 'discard', tile: pick(pl.hand, rnd) };
     const r = rateForBot(game, seat, 'normal');
+    if (steady && rnd() < 0.5) return { type: 'discard', tile: r[0].tile };
     const minS = Math.min(...r.map((x) => x.shanten));
     return { type: 'discard', tile: pick(r.filter((x) => x.shanten === minS), rnd).tile };
   }
@@ -209,9 +212,10 @@ export function botClaim(game, seat, tile, o, level) {
   const s0 = shanten(toCounts(pl.hand), pl.melds.length);
   if (level === 'bro' && broMood(game, seat) === 'chill') level = 'broChill';
   if (level === 'easy') {
-    if (o.kong && rnd() < 0.6) return { type: 'kong' };
-    if (o.pung && rnd() < 0.55) return { type: 'pung' };
-    if (o.chows.length && rnd() < 0.35) return { type: 'chow', tiles: pick(o.chows, rnd) };
+    // Calls on a whim, but not one that leaves the hand too cheap to win at this table.
+    if (o.kong && rnd() < 0.6 && fanPathOK(game, seat, tile, 'kong')) return { type: 'kong' };
+    if (o.pung && rnd() < 0.55 && fanPathOK(game, seat, tile, 'pung')) return { type: 'pung' };
+    if (o.chows.length && rnd() < 0.35 && fanPathOK(game, seat, tile, 'chow')) return { type: 'chow', tiles: pick(o.chows, rnd) };
     return { type: 'pass' };
   }
   const plan = level === 'auntie' ? flushPlan(pl.hand.concat([tile]), pl.melds) : null;

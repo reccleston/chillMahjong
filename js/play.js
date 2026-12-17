@@ -340,7 +340,7 @@ function startGame(viewRoot, cfg) {
     const layer = document.createElement('div');
     layer.className = 'deal-layer';
     layer.style.setProperty('--tw', `${tw}px`);
-    layer.innerHTML = '<p class="deal-hint">Dealing… <small>tap to skip</small></p>';
+    layer.innerHTML = `<p class="deal-hint">${cfg.length === 'one' ? '' : `Hand ${game.handNo + 1} · `}${game.dealer === 0 ? 'You deal' : `${names[game.dealer]} deals`}<small>tap to skip</small></p>`;
     wrap.appendChild(layer);
 
     // The mound: 8×8, 6×6, 5×5, 4×4 and 3 on top = 144 tiles.
@@ -425,11 +425,14 @@ function startGame(viewRoot, cfg) {
     return fl.length ? `<span class="flowers">${fl.map((t) => tileHTML(t)).join('')}</span>` : '';
   }
 
+  // A gold 莊 on the dealer's picture, so it's plain at any size who deals.
+  const dealerMark = (s) => (s === game.dealer ? '<i class="dl" title="Dealer">莊</i>' : '');
+
   function oppHTML(s) {
     const p = game.p[s];
     const w = game.seatWind(s);
     return `<div class="opp opp-${POS[s]} ${game.turn === s && V.winner == null ? 'active' : ''} ${V.winner === s ? 'winner' : ''}">
-      <div class="who">${avatar(cast[s])}<div class="nm"><b>${names[s]}</b><small>${s === game.dealer ? '<span class="dl">莊</span> ' : ''}<span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? ' · dealer' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
+      <div class="who">${avatar(cast[s])}${dealerMark(s)}<div class="nm"><b>${names[s]}</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${s === game.dealer ? '<span class="dl-word"> · dealer</span>' : ''}</small></div><span class="score">${game.scores[s]}</span></div>
       <div class="opp-tiles"><span class="count">${tileHTML(-1)}<b>×${p.hand.length}</b></span>${p.melds.map((m) => meldHTML(m)).join('')}${flowersHTML(p.flowers)}</div>
     </div>`;
   }
@@ -546,7 +549,7 @@ function startGame(viewRoot, cfg) {
       </div>
       <div class="me ${game.turn === 0 && V.winner == null ? 'active' : ''} ${V.winner === 0 ? 'winner' : ''}">
         <div class="me-row">
-          <div class="who">${avatar(cast[0])}<div class="nm"><b>You</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · 莊 dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
+          <div class="who">${avatar(cast[0])}${dealerMark(0)}<div class="nm"><b>You</b><small><span class="wind w${w}">${WIND_CN[w]}</span> ${WINDS[w]}${game.dealer === 0 ? ' · dealer' : ''}</small></div><span class="score">${game.scores[0]}</span></div>
           <div class="my-melds">${me.melds.map((m) => meldHTML(m, false)).join('')}${flowersHTML(me.flowers)}</div>
           <div class="status">${statusHTML()}</div>
         </div>
@@ -799,6 +802,7 @@ function startGame(viewRoot, cfg) {
           <p class="pay">${res.score.fan} fan = ${res.points} points${res.selfDraw ? ', paid by each player' : `, × 2 paid by ${res.from === 0 ? 'you' : names[res.from]}`}</p>`;
       }
       html += scoresHTML(res);
+      if (!res.matchOver) html += `<p class="small next-deal">${nextDealText(res, res.drawGame || res.winner === game.dealer ? game.dealer : (game.dealer + 1) % 4)}</p>`;
       let btn = res.matchOver ? 'See final results' : 'Next hand';
       if (sg) {
         markChapter(cfg.story);
@@ -820,15 +824,14 @@ function startGame(viewRoot, cfg) {
     });
   }
 
-  function nextDealText() {
-    const r = game.lastResult || {};
-    const nd = game.dealer, who = nd === 0 ? 'You' : names[nd];
+  function nextDealText(r = game.lastResult || {}, nd = game.dealer) {
+    const who = nd === 0 ? 'You' : names[nd];
     // Who dealt the last hand: the winner's seat wind tells us (East is the dealer).
     const prev = r.drawGame || r.winner == null || r.seatWind == null ? nd : (r.winner - r.seatWind + 4) % 4;
     const prevName = prev === 0 ? 'you' : names[prev];
     const why = r.drawGame ? 'the last hand was a draw, so the dealer stays'
       : prev === nd ? `${prev === 0 ? 'you' : names[nd]} won as dealer, so the deal stays`
-      : `${prevName} dealt and ${r.winner === 0 ? 'you' : names[r.winner]} won, so the deal passes to the right, the traditional way`;
+      : `${prevName} dealt and ${r.winner === 0 ? 'you' : names[r.winner]} won, so the deal passes to the right`;
     return `<span class="cn">莊</span> Next dealer: <b>${who}</b> (${why}).`;
   }
 
