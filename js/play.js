@@ -7,7 +7,7 @@ import { adviseTurn, adviseClaim, stepsText } from './coach.js';
 import { toCounts, shanten, winningTiles } from './hand.js';
 import { settings, setSetting, recordHand, markChapter } from './store.js';
 import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
-import { topbar, seg, wireSegs, sleep, wireTooltips, lengthHelp, markLength } from './ui.js';
+import { topbar, seg, wireSegs, sleep, wireTooltips, lengthHelp, markLength, MIN_FANS, MIN_FAN_HELP } from './ui.js';
 import { CLIMB, climbGame, saveClimbMatch, settleClimb } from './climb.js';
 import { clack as clackRaw, chime as chimeRaw, canPickMix, mixing, soundSettingsChanged, soundYielded, takeSoundBack } from './sound.js';
 import { callOut, loadCalls } from './calls.js';
@@ -89,7 +89,8 @@ export function mountPlay(root, { params }) {
       ${seg('length', [{ v: 'one', label: 'One hand' }, { v: 'east', label: 'East round' }, { v: 'full', label: 'Full game' }], s.length)}
       ${lengthHelp(s.length)}
       <label>Minimum fan to win</label>
-      ${seg('minFan', [{ v: 0, label: '0' }, { v: 1, label: '1' }, { v: 3, label: '3' }], s.minFan)}
+      ${seg('minFan', MIN_FANS, s.minFan)}
+      <p class="hint">${MIN_FAN_HELP}</p>
       <label>Coach tips every turn</label>
       ${seg('coach', [{ v: true, label: 'On' }, { v: false, label: 'Off' }], s.coach)}
       <button class="btn primary wide" id="start">Sit down at the table</button>
@@ -508,7 +509,7 @@ function startGame(viewRoot, cfg) {
       b.push(`<button class="btn call chow" data-claim="chow" data-i="${i}">吃 <span class="mini">${set.map((t) => tileHTML(t, { cls: t === tile ? 'called' : '' })).join('')}</span></button>`);
     });
     b.push(`<button class="btn ghost" data-claim="pass">Pass</button>`);
-    const too = o.winTooLow ? `<p class="small">This tile completes your hand, but it's only ${o.winTooLow.fan} fan (the table needs ${game.opts.minFan}).</p>` : '';
+    const too = o.winTooLow ? `<p class="small">This tile completes your hand, but it's only ${o.winTooLow.handFan} fan without flowers (the table needs ${game.opts.minFan}).</p>` : '';
     return `<div class="claim-panel" role="dialog" aria-label="Claim the discard">
       <div class="cp-head">${tileHTML(tile)}<div><b>${names[from]}</b> discarded <b>${tileName(tile)}</b>${o.robbing ? ' to make a kong' : ''}.<br><small>${o.robbing ? 'You can rob the kong and win!' : 'Do you want it?'}</small></div><button class="btn ghost sm" data-claim="hint">${V.advice ? 'Hide hint' : 'Hint'}</button></div>
       ${too}<div class="cp-btns">${b.join('')}</div>${V.advice ? `<div class="coach in-claim">${avatar('nainai')}<div class="coach-text"><b>Grandma says</b><p>${V.advice.text}</p></div></div>` : ''}${clockHTML()}</div>`;
@@ -715,10 +716,10 @@ function startGame(viewRoot, cfg) {
 
   // Every hand ends with its fan count, whether or not the table asks for a minimum.
   function fanCounter(fan) {
-    const min = cfg.minFan;
+    const min = cfg.minFan, own = game.lastResult?.score?.handFan; // own: without the flowers
     const note = fan === 0 && game.lastResult?.drawGame ? 'Nobody won, so no fan this hand.'
-      : min ? `This table needs ${min} fan to win.`
-      : `No minimum at this table. ${fan >= 3 ? 'This hand would also win at a classic 3-fan table.' : 'A classic table needs 3 fan, so this hand wouldn\'t win there.'}`;
+      : min ? `This table needs ${min} fan to win, not counting flowers. This hand had ${own}.`
+      : `No minimum at this table. ${own ? `Not counting flowers it's ${own} fan, so it would also win with a minimum of ${Math.min(3, own)}.` : 'With a minimum, this hand wouldn\'t win: flowers don\'t count toward it.'}`;
     return `<div class="fan-count" aria-label="${fan} fan"><b data-fan="${fan}">${fan}</b><span><em>番 fan</em><small>${note}</small></span></div>`;
   }
   function runFanCounter() {

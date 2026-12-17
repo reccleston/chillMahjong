@@ -113,11 +113,11 @@ export function adviseDiscard(game, seat) {
   } else {
     parts.push(`You stay ${stepsText(best.shanten)}, with ${best.useful} tiles left that would help (${kindsText(best.kinds)}).`);
   }
-  if (min > 0 && (min >= 3 || best.plan.fan < min)) parts.push(planText(best.plan, min));
+  if (min > 0 && (min >= 2 || best.plan.fan < min)) parts.push(planText(best.plan, min));
   const forFan = min > 0 && best.raw < Math.max(...ratings.map((r) => r.raw)) - 0.5;
   // Mention defense when it changed the pick.
   const fastest = ratings.slice().sort((a, b) => a.shanten - b.shanten || b.useful - a.useful)[0];
-  if (forFan) {
+  if (forFan && fastest.tile !== best.tile) {
     parts.push(`${tileName(fastest.tile)} would be ${fastest.shanten < best.shanten || fastest.useful > best.useful ? 'faster' : 'as fast'}, but this keeps a better path to ${min} fan.`);
   } else if (fastest.tile !== best.tile) {
     const scary = [1, 2, 3].map((k) => (seat + k) % 4).filter((o) => threat(game, o) >= 0.5);
@@ -182,7 +182,7 @@ export function adviseClaim(game, seat, tile, o, from) {
   }
   if (!pick) {
     pick = { type: 'pass' };
-    if (o.winTooLow) notes.unshift(`This tile would complete your hand, but it only scores ${o.winTooLow.fan} fan and this table needs ${game.opts.minFan}.`);
+    if (o.winTooLow) notes.unshift(`This tile would complete your hand, but it only has ${o.winTooLow.handFan} fan without flowers and this table needs ${game.opts.minFan}.`);
     notes.push('<b>Pass</b> and keep building.');
   }
   return { action: pick, text: notes.join(' ') };
@@ -192,7 +192,7 @@ export function adviseClaim(game, seat, tile, o, from) {
 export function adviseTurn(game, seat, opts) {
   if (opts.win && opts.win.allowed) return { action: { type: 'win' }, text: `<b>Declare the win!</b> Your hand is complete: ${opts.win.items.map((i) => `${i.name} ${i.fan}`).join(', ')}.` };
   const d = adviseDiscard(game, seat);
-  if (opts.win) d.text = `Your hand is complete, but it only scores ${opts.win.fan} fan and this table needs ${game.opts.minFan}, so keep going. ` + d.text;
+  if (opts.win) d.text = `Your hand is complete, but it only has ${opts.win.handFan} fan without flowers and this table needs ${game.opts.minFan}, so keep going. ` + d.text;
   if (opts.kongs.length) {
     const k = opts.kongs[0];
     d.text = `You can declare a kong of ${tileName(k.tile)} (${k.kind === 'concealed' ? 'four in your hand' : 'add it to your pung'}) and draw a replacement. It usually helps. Otherwise: ` + d.text;

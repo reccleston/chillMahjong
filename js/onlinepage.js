@@ -2,7 +2,7 @@
 
 import { settings, setSetting } from './store.js';
 import { OPPONENTS, CAST, avatar } from './cast.js';
-import { topbar, seg, wireSegs, LENGTHS, esc } from './ui.js';
+import { topbar, seg, wireSegs, LENGTHS, esc, MIN_FANS } from './ui.js';
 import { LEVELS } from './bots.js';
 import { canGoOnline, cleanCode, CODE_LEN } from './net.js';
 import { currentRoom, watchRoom, openRoom, enterRoom, leaveRoom, startRound, cleanName, savedSeat, lastRoom, shareRoom, whosHere } from './room.js';
@@ -110,9 +110,10 @@ function inRoom(root, r) {
     </section>
     <section class="panel"><h2>Table rules</h2>
       ${host && !playing ? `<label>Game length</label>${seg('length', Object.entries(LENGTHS).map(([v, l]) => ({ v, label: l.label })), o.length)}
-      <label>Minimum fan to win</label>${seg('minFan', [{ v: 0, label: '0' }, { v: 1, label: '1' }, { v: 3, label: '3' }], o.minFan)}
+      <label>Minimum fan to win</label>${seg('minFan', MIN_FANS, o.minFan)}
       <label>How well the bots play</label>${seg('level', ['easy', 'normal', 'hard', 'auntie'].map((v) => ({ v, label: LEVELS[v].label })), o.level)}`
-    : `<p>${LENGTHS[o.length]?.label || ''} · minimum ${+o.minFan} fan · ${LEVELS[o.level]?.label || ''} bots</p>`}
+    : `<p>${LENGTHS[o.length]?.label || ''} · minimum ${+o.minFan} fan${+o.minFan ? ', not counting flowers' : ''} · ${LEVELS[o.level]?.label || ''} bots</p>`}
+      ${host && !playing ? '<p class="hint">Flowers pay, but don\'t count toward the minimum.</p>' : ''}
       <p class="hint">You get 60 seconds for a turn and 25 to claim a discard. After that the game moves on for you.</p>
     </section>
     <button class="btn ghost wide" id="leave">${host ? 'Close the room' : 'Leave the room'}</button>

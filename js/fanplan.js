@@ -2,7 +2,7 @@
 
 import { isHonor, isDragon, suitOf } from './tiles.js';
 import { toCounts, shanten, winningTiles } from './hand.js';
-import { scoreHand } from './scoring.js';
+import { scoreHand, isFlowerFan } from './scoring.js';
 
 const sum = (items) => items.reduce((s, [, f]) => s + f, 0);
 
@@ -12,19 +12,9 @@ function honorFan(game, seat, t) {
   return (t - 27 === game.seatWind(seat) ? 1 : 0) + (t - 27 === game.roundWind ? 1 : 0);
 }
 
-function flowerItems(game, seat) {
-  const fl = game.p[seat].flowers, wind = game.seatWind(seat), out = [];
-  if (!fl.length) return [['no flowers', 1]];
-  for (const [from, own, all] of [[34, 'own flower', 'all four flowers'], [38, 'own season', 'all four seasons']]) {
-    const set = fl.filter((t) => t >= from && t < from + 4);
-    if (set.length === 4) out.push([all, 2]);
-    else if (set.includes(from + wind)) out.push([own, 1]);
-  }
-  return out;
-}
-
 /**
  * The best fan this hand can aim for when winning on a discard (drawing the tile yourself adds 1).
+ * Flowers are left out: they don't count toward the table's minimum.
  * hand: the tiles held, before drawing (13 less 3 per meld) or just after a call (one more).
  * Exact when the hand is ready, otherwise a sensible guess. Returns { fan, items: [[name, fan]], exact }.
  */
@@ -44,12 +34,12 @@ export function planFan(game, seat, hand, melds) {
     let best = null;
     for (const t of winningTiles(c, melds.length)) {
       const r = scoreHand({ concealed: hand.concat([t]), melds, winTile: t, selfDraw: false, seatWind: game.seatWind(seat), roundWind: game.roundWind, flowers: game.p[seat].flowers });
-      if (r && (!best || r.fan > best.fan)) best = { fan: r.fan, items: r.items.filter((i) => i.fan).map((i) => [i.name.toLowerCase(), i.fan]), exact: true };
+      if (r && (!best || r.handFan > best.fan)) best = { fan: r.handFan, items: r.items.filter((i) => i.fan && !isFlowerFan(i.name)).map((i) => [i.name.toLowerCase(), i.fan]), exact: true };
     }
     if (best) return best;
   }
 
-  const base = flowerItems(game, seat);
+  const base = [];
   if (melds.every((m) => m.concealed)) base.push(['concealed hand', 1]);
   const seen = game.seenCounts(seat);
   const pungMelds = melds.filter((m) => m.type !== 'chow'), chowMelds = melds.length - pungMelds.length;
@@ -82,7 +72,7 @@ export function planText(plan, min) {
   const merged = new Map();
   for (const [n, f] of plan.items) merged.set(n, (merged.get(n) || 0) + f);
   const what = [...merged].map(([n, f]) => `${n} +${f}`).join(', ') || 'nothing yet';
-  if (plan.fan >= min) return plan.exact ? `It scores ${plan.fan} fan (${what}); this table needs ${min}.` : `Your path to the ${min} fan this table needs: ${what}.`;
+  if (plan.fan >= min) return plan.exact ? `Toward the ${min} fan this table needs, it has ${plan.fan} (${what}).` : `Your path to the ${min} fan this table needs: ${what}.`;
   if (plan.fan + 1 >= min) return `This table needs ${min} fan and you have ${plan.fan} (${what}), so you'd have to draw the winning tile yourself for 1 more.`;
   return `Careful: this table needs ${min} fan and this hand is only heading for ${plan.fan} (${what}). Look for one suit, all pungs, or a dragon pung.`;
 }

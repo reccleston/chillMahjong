@@ -14,9 +14,9 @@ import { CLIMB } from './climb.js';
 import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
-import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength } from './ui.js';
+import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength, MIN_FANS, MIN_FAN_HELP } from './ui.js';
 
-export const APP_VERSION = '0.15.0';
+export const APP_VERSION = '0.16.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -97,8 +97,8 @@ function mountSettings(root) {
       ${seg('length', [{ v: 'one', label: 'One hand' }, { v: 'east', label: 'East round', sub: '4+ hands' }, { v: 'full', label: 'Full game', sub: '16+ hands' }], s.length)}
       ${lengthHelp(s.length)}
       <label>Minimum fan to win</label>
-      ${seg('minFan', [{ v: 0, label: '0', sub: 'any hand' }, { v: 1, label: '1' }, { v: 3, label: '3', sub: 'classic' }], s.minFan)}
-      <p class="hint">Fan are points for special features of a hand. With 0, any complete hand wins: best for learning.</p>
+      ${seg('minFan', MIN_FANS, s.minFan)}
+      <p class="hint">${MIN_FAN_HELP}</p>
     </section>
     <section class="panel">
       <h2>Help</h2>

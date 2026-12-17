@@ -144,8 +144,8 @@ export function botTurn(game, seat, opts, level) {
     if (level === 'easy' ? rnd() < 0.7 : kongKeepsShape(pl, k)) return { type: 'kong', tile: k.tile };
   }
   if (level === 'easy') {
-    // A 3-fan hand is slow to build and one blunder ruins it: with them, most hands ended in a draw and the deal got stuck.
-    const steady = game.opts.minFan >= 3;
+    // A hand worth a few fan is slow to build and one blunder ruins it: with them, most hands ended in a draw and the deal got stuck.
+    const steady = game.opts.minFan >= 1;
     if (!steady && rnd() < 0.12) return { type: 'discard', tile: pick(pl.hand, rnd) };
     const r = rateForBot(game, seat, 'normal');
     if (steady && rnd() < 0.5) return { type: 'discard', tile: r[0].tile };
@@ -193,9 +193,9 @@ export function shantenAfterCall(hand, melds, used, extraSet = 1) {
 /** Rough guess whether an opened hand can still reach the table's minimum fan. */
 function fanPathOK(game, seat, tile, kind) {
   const min = game.opts.minFan;
-  if (min <= 1) return true; // self-draw or "no flowers" usually covers 1 fan
+  if (min <= 1) return true; // drawing the winning tile covers 1 fan
   const pl = game.p[seat];
-  let fan = pl.flowers.length === 0 ? 1 : pl.flowers.filter((f) => (f - 34) % 4 === game.seatWind(seat)).length;
+  let fan = 0; // flowers don't count toward the minimum
   const c = toCounts(pl.hand);
   for (const m of pl.melds) if (m.type !== 'chow' && isHonor(m.tiles[0]) && isValueHonor(game, seat, m.tiles[0])) fan++;
   if (kind !== 'chow' && isHonor(tile) && isValueHonor(game, seat, tile)) fan++;

@@ -41,7 +41,7 @@ for (let h = 0; h < N; h++) {
     if (r.selfDraw) selfDraws++; else dealIns[(r.from + rot) % 4]++;
     totalFan += r.score.fan;
     for (const i of r.score.items) fanNames[i.name.replace(/ \(.*\)/, '')] = (fanNames[i.name.replace(/ \(.*\)/, '')] || 0) + 1;
-    if (r.score.fan < minFan) { problems++; console.log('won below min fan', h); }
+    if (r.score.handFan < minFan) { problems++; console.log('won below min fan', h); }
   }
   for (let s = 0; s < 4; s++) pts[(s + rot) % 4] += r.delta[s];
 }

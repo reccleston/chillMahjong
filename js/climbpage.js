@@ -28,7 +28,7 @@ export function mountClimb(root) {
     : `<section class="panel">
       <h2>Table ${c.table + 1}: ${t.title}</h2>
       <div class="climb-now">${game.cast.map((id, i) => `<span class="tp-seat">${avatar(id)}<small>${CAST[id].name}</small><em>${seatName[i]}</em></span>`).join('')}</div>
-      <p class="climb-facts"><b>${LENGTHS[c.length].label}</b> · minimum <b>${game.minFan} fan</b> to win a hand${c.tries ? ` · try ${c.tries + 1}` : ''}${c.match ? `<br>${c.match.handNo} hand${c.match.handNo === 1 ? '' : 's'} played, you have <b>${c.match.scores[0]}</b> points` : ''}<br>Come first, on your own, to move up.</p>
+      <p class="climb-facts"><b>${LENGTHS[c.length].label}</b> · minimum <b>${game.minFan} fan</b> to win a hand${game.minFan ? ' (flowers don\'t count)' : ''}${c.tries ? ` · try ${c.tries + 1}` : ''}${c.match ? `<br>${c.match.handNo} hand${c.match.handNo === 1 ? '' : 's'} played, you have <b>${c.match.scores[0]}</b> points` : ''}<br>Come first, on your own, to move up.</p>
       <a class="btn primary wide" href="#play?climb=1">${started ? 'Carry on' : 'Sit down'}</a>
       ${open && open.climb == null ? '<p class="hint">You have another game open. Sitting down here ends it.</p>' : ''}
     </section>`}

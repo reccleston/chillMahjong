@@ -45,14 +45,14 @@ in Safari, then Share → Add to Home Screen.
     and Enter on a keyboard). Every story puzzle works the same way: tap a chosen tile again to deselect it.
   - Bot speed: slow, normal, fast (can be changed mid-game from the ☰ menu).
   - Length (explained on the Play page): **One hand** is a single deal; **East round** gives everyone a turn as
-    dealer (4+ hands, usually 5 to 8); **Full game** is four rounds (16+ hands, usually 20 to 30). Minimum fan
-    to win: 0, 1 or 3.
+    dealer (4+ hands, usually 5 to 8); **Full game** is four rounds (16+ hands, usually 20 to 30).
   - The board fills the space: discards and the wall are sized to the largest that fits the screen, and shrink only
     when a long hand or an open tip needs the room.
   - A win lights up the winner's card with a pulsing gold border, golden fireworks and sparkles. This always
     plays in full, even with the device's Reduce Motion on; everything else in the game respects that setting.
   - Throwing the winning tile stops the game for a moment: your tile is shown large with 出銃, and the results
     open with a red "You handed … the win" box.
+  - Minimum fan: 0 (any hand), 1, 2 or 3. Fan for flowers, or for having none, pay but don't count toward it.
   - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.
     Each player's row shows the seat wind they played from (on the final card, in the last hand).
   - **Hint** at any time: the coach suggests a discard or a call and says why (lonely tiles, edge shapes,

@@ -90,6 +90,10 @@ export function wireTooltips(root, selector, contentFor, opts = {}) {
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** The choices for a table's minimum fan. Flowers pay but don't count toward it (see isFlowerFan in scoring.js). */
+export const MIN_FANS = [{ v: 0, label: '0', sub: 'any hand' }, { v: 1, label: '1', sub: 'light' }, { v: 2, label: '2', sub: 'medium' }, { v: 3, label: '3', sub: 'strict' }];
+export const MIN_FAN_HELP = 'Fan are points for special features of a hand. With 0, any complete hand wins: best for learning. Flowers still pay, but they don\'t count toward the minimum, so 1, 2 and 3 ask for fan from the hand itself. At 3, expect a lot of draws.';
+
 /** What each game length means. Hand counts measured with bot games. */
 export const LENGTHS = {
   one: { label: 'One hand', text: 'A single deal. It ends as soon as someone wins or the wall runs out. Quickest.' },

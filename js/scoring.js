@@ -8,14 +8,20 @@ export const LIMIT = 13;
 export const POINTS = [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384];
 export const pointsFor = (fan) => POINTS[Math.min(fan, LIMIT)];
 
+/**
+ * Fan for flowers and seasons (or for having none) is luck, not the hand you built. It adds to the payout but doesn't
+ * count toward the table's minimum.
+ */
+export const isFlowerFan = (name) => /flower|season/i.test(name);
+
 /** The fan table shown in the rules. */
 export const FAN_TABLE = [
   ['Chicken hand', 0, 'Any complete hand with nothing special. Wins only if the table plays 0-fan minimum.'],
   ['Self-drawn', 1, 'You drew the winning tile yourself.'],
   ['Concealed hand', 1, 'You claimed no discards before winning (concealed kongs are fine).'],
-  ['No flowers', 1, 'You have no flower or season tiles.'],
-  ['Own flower / season', 1, 'Each flower or season whose number matches your seat (East 1, South 2, West 3, North 4).'],
-  ['Full bouquet', 2, 'All four flowers, or all four seasons.'],
+  ['No flowers', 1, 'You have no flower or season tiles. Pays, but doesn\'t count toward a minimum.'],
+  ['Own flower / season', 1, 'Each flower or season whose number matches your seat (East 1, South 2, West 3, North 4). Pays, but doesn\'t count toward a minimum.'],
+  ['Full bouquet', 2, 'All four flowers, or all four seasons. Pays, but doesn\'t count toward a minimum.'],
   ['All chows', 1, 'Every set is a chow.'],
   ['Dragon pung', 1, 'Each pung or kong of dragons.'],
   ['Seat wind pung', 1, 'A pung or kong of your own seat wind.'],
@@ -43,7 +49,7 @@ export const FAN_TABLE = [
  *   winTile, selfDraw, seatWind (0-3), roundWind (0-3), flowers: [codes]
  *   lastTile, kongReplacement, robbingKong
  * }
- * Returns { fan, items: [{ name, fan }], shape } or null if the hand is not complete.
+ * Returns { fan, handFan (without flower fan: what counts toward the minimum), items: [{ name, fan }], shape } or null if the hand is not complete.
  */
 export function scoreHand(ctx) {
   const c = toCounts(ctx.concealed);
@@ -90,6 +96,7 @@ export function scoreHand(ctx) {
     fan = Math.min(fan, LIMIT);
     if (!best || fan > best.fan) best = { fan, items: cand.items.map(([name, f]) => ({ name, fan: f })), shape: cand.shape, sets: cand.sets, pair: cand.pair };
   }
+  best.handFan = Math.min(LIMIT, best.items.reduce((s, i) => s + (isFlowerFan(i.name) ? 0 : i.fan), 0));
   if (best.items.length === 0) best.items.push({ name: 'Chicken hand', fan: 0 });
   return best;
 }

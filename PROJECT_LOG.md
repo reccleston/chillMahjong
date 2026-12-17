@@ -2,6 +2,29 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-16: v0.16.0, flowers don't count toward the minimum fan
+
+**What changed**
+- No flowers, own flower or season, and a full bouquet still pay, but a win needs the table's minimum without them.
+- The minimum can be 0, 1, 2 or 3 (was 0, 1 or 3), in Settings, Play and online rooms. 0 is as before.
+- The results say how much of the hand counts toward the minimum. Hints, bots, rules and the fan table follow the new rule.
+- The Climb's last three tables draw 1 or 2 fan (was 1 or 3). A table already drawn keeps its minimum.
+- Easy bots skip their blunders at 1 and 2 fan too, not only at 3.
+- A hint no longer says the tile it suggests "would be as fast".
+
+**Why**
+- The owner asked whether 1 fan for having no flowers defeats a 1-fan minimum. Measured with Normal bots before the change: 19% of
+  wins at 1 fan, and 54% at 3 fan, only qualified because of flowers.
+
+**Decisions and findings**
+- Many Hong Kong tables do count flowers toward the minimum, so this is a house rule.
+- Draws with Normal bots now: 1 fan 1%, 2 fan 13%, 3 fan 45%. 2 fan plays about like 3 used to. 3 stays as the strict choice.
+
+**Tested**
+- Seven scoring cases for flowers. Bot games at 1, 2 and 3 fan: no win below the minimum, and Easy still wins less than Normal.
+- Hints at 2 fan win more than hints that ignore the minimum (45 to 31 of 150 hands).
+- In the browser at 375x812: the choices on Play and in a room, and an online hand at 2 fan with matching results on both screens.
+
 ## 2026-12-16: v0.15.0, you can see who deals, and Easy tables don't stall at 3 fan
 
 **What changed**

@@ -113,7 +113,7 @@ const RULES = [
   },
   {
     id: 'flowers', title: 'Flowers and seasons', cn: '花',
-    text: '<p>When you draw a flower or season, <b>set it aside</b> face up and draw a <b>replacement</b> from the back of the wall. They are never part of your sets.</p><p>Each has a number 1-4. A flower or season matching your seat (East 1, South 2, West 3, North 4) earns 1 fan. Having none at all also earns 1 fan.</p>',
+    text: '<p>When you draw a flower or season, <b>set it aside</b> face up and draw a <b>replacement</b> from the back of the wall. They are never part of your sets.</p><p>Each has a number 1-4. A flower or season matching your seat (East 1, South 2, West 3, North 4) earns 1 fan. Having none at all also earns 1 fan. These pay, but never count toward the minimum fan of a table.</p>',
     cols: 8, rows: 3,
     frames: [
       { cap: 'You draw a tile...', t: [...row('h', [p(2), p(3), s(5), s(5), W], 0, 2), ['d', 35, 6, 2, { hl: 'gold' }], ['bw', 0, 7, 0, { d: true }]] },
@@ -173,7 +173,7 @@ export function mountRules(root) {
     </section>`).join('')}
     <section class="rule" id="r-fan"><div class="rule-text wide">
       <h2><span class="cn">番</span>${RULES.length + 1}. Scoring: fan</h2>
-      <p>When you win, add up the <b>fan</b> (番) for your hand. Fan turn into points: each one roughly doubles the payout, up to a limit of 13. Some tables only allow a win with a minimum number of fan (often 3); here you choose in Settings, and 0 means any complete hand wins.</p>
+      <p>When you win, add up the <b>fan</b> (番) for your hand. Fan turn into points: each one roughly doubles the payout, up to a limit of 13. Some tables only allow a win with a minimum number of fan. Here you choose 0 to 3, and 0 means any complete hand wins. Fan for flowers, or for having none, are luck: they pay, but <b>don't count toward the minimum</b>.</p>
       <table class="fan-table big">${FAN_TABLE.map(([n, f, d]) => `<tr><td>${fanCN(n) ? `<span class="cn fan-cn">${fanCN(n)}</span>` : ''}<b>${n}</b><small>${d}</small></td><td>${f}</td></tr>`).join('')}</table>
       <p class="small">Points by fan: ${POINTS.map((pt, f) => `${f}→${pt}`).join(' · ')}. Self-drawn: each player pays the points. On a discard: the discarder pays double.</p>
     </div></section>

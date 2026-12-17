@@ -163,7 +163,7 @@ export class Game {
       robbingKong: !!flags.robbingKong,
     });
     if (!res) return null;
-    res.allowed = res.fan >= this.opts.minFan;
+    res.allowed = res.handFan >= this.opts.minFan;
     return res;
   }
 
