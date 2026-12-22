@@ -12,11 +12,30 @@ export function seg(name, options, value) {
     `<button type="button" role="radio" aria-checked="${o.v === value}" data-v="${o.v}" class="${o.v === value ? 'on' : ''}">${o.label}${o.sub ? `<small>${o.sub}</small>` : ''}</button>`).join('') + '</div>';
 }
 
+// The red box slides from the old choice to the new one, in about the time a page takes to fade in. It's the ::before of
+// the chosen button, run from here so Reduce Motion doesn't cut it short. Some pages redraw themselves when a choice
+// changes, so the slide is remembered and picked up again by the new copy of the bar.
+let slide = null;
+const boxAt = (b) => b.offsetLeft + (new DOMMatrix(getComputedStyle(b, '::before').transform).m41 || 0);
+function runSlide(b) {
+  const now = performance.now() - slide.from;
+  if (now >= slide.ms || !b.animate) return;
+  try {
+    b.animate([{ transform: `translateX(${slide.x - b.offsetLeft}px)`, width: `${slide.w}px` }, { transform: 'none', width: `${b.offsetWidth}px` }],
+      { duration: slide.ms, easing: 'cubic-bezier(0.3, 0.1, 0.2, 1)', pseudoElement: '::before' }).currentTime = now;
+  } catch { /* an older browser: the box just jumps */ }
+}
+
 export function wireSegs(root, onChange) {
   root.querySelectorAll('.seg').forEach((s) => {
+    const on = s.querySelector('.on');
+    if (on && slide?.name === s.dataset.name) runSlide(on);
     s.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
+      const all = [...s.children], old = s.querySelector('.on');
+      if (old && old !== b) slide = { name: s.dataset.name, x: boxAt(old), w: old.offsetWidth, from: performance.now(), ms: 220 + 40 * Math.abs(all.indexOf(b) - all.indexOf(old)) };
       s.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+      if (old && old !== b) runSlide(b);
       let v = b.dataset.v;
       if (v === 'true') v = true; else if (v === 'false') v = false; else if (/^\d+$/.test(v)) v = +v;
       onChange(s.dataset.name, v);

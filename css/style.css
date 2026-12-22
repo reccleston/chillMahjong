@@ -27,7 +27,14 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; }
+/* The page stays put, background and all; each view scrolls inside it. */
+html, body { margin: 0; height: 100%; overflow: hidden; }
+#app { position: fixed; inset: 0; }
+.view { height: 100%; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none; }
+.view:has(> .game-host) { overflow: hidden; }
+.view, .menu-scroll, .sheet { scrollbar-width: none; }
+.menu-scroll { outline: none; }
+.view::-webkit-scrollbar, .menu-scroll::-webkit-scrollbar, .sheet::-webkit-scrollbar { display: none; }
 body {
   background:
     radial-gradient(ellipse at 50% -10%, rgba(181, 57, 43, 0.28), transparent 60%),
@@ -162,13 +169,15 @@ body.labels .tile .lab {
 .intro { color: var(--muted); max-width: 70ch; }
 .center-text { text-align: center; }
 
-.seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); }
+.seg { position: relative; isolation: isolate; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); }
 .seg button {
-  flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+  position: relative; flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); transition: color 0.24s;
   font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
 }
 .seg button small { font-size: 11px; font-weight: 500; opacity: 0.8; }
-.seg button.on { background: linear-gradient(180deg, var(--lacquer2), var(--lacquer)); color: #fff6e3; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.seg button.on { color: #fff6e3; }
+/* The red box sits behind every label, and slides (see wireSegs in ui.js). */
+.seg button.on::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: 100%; border-radius: 9px; background: linear-gradient(180deg, var(--lacquer2), var(--lacquer)); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
 
 .table-preview { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 14px 0 4px; text-align: center; }
 .table-preview p { flex-basis: 100%; margin: 4px 0 0; color: var(--muted); font-size: 14px; }
@@ -216,9 +225,15 @@ body.labels .tile .lab {
 .stats, .ver { text-align: center; color: var(--muted); font-size: 13px; }
 .ver { opacity: 0.5; }
 
+/* With room for it, the title and lanterns stay put too, and only the boxes move, fading out under the tiles. */
+@media (min-height: 700px) {
+  .menu { height: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
+  .menu-scroll { flex: 1; min-height: 0; margin: 0 -18px; padding: 16px 18px calc(30px + var(--safe-b)); overflow: hidden auto; overscroll-behavior: contain; -webkit-mask-image: linear-gradient(transparent, #000 16px); mask-image: linear-gradient(transparent, #000 16px); }
+  .menu-scroll .menu-cards { margin-top: 0; }
+}
+
 /* ------------------------------------------------------------ the table */
 
-.view-play .view { min-height: 100dvh; }
 .table-wrap { position: relative; height: 100dvh; overflow: hidden; }
 .table {
   --mw: 23px;
@@ -754,6 +769,7 @@ body.labels .tile .lab {
   /* Other calls and the action notes fade without moving; at 0.01ms they'd never be seen. */
   .banner { animation: stillFade 1.4s linear forwards !important; }
   .modal { animation: fadeIn 0.2s !important; }
+  .seg button { transition-duration: 0.24s !important; }
   .act-note { animation: stillFade var(--life, 2600ms) linear forwards !important; }
 }
 @keyframes stillFade { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }

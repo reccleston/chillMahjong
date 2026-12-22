@@ -2,6 +2,28 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-22: v0.18.0, still background, and a red box that slides
+
+**What changed**
+- The page itself no longer scrolls: each view scrolls inside a fixed screen, so the background stays still. No scroll bars show.
+- On the home page the title, tiles and lanterns stay put and only the boxes move, fading out under the tiles. On screens under 700px
+  tall (a phone on its side) there's no room for that, so the title scrolls with them.
+- The red box on every option bar slides to the new choice: 0.26 s to the next one, 0.04 s more for each further step. It also does so
+  with Reduce Motion on.
+
+**Why**
+- The owner's iPhone recording showed a scroll bar, a background that moved with the page and a dark strip when it bounced.
+
+**Decisions and findings**
+- iPhones ignore `background-attachment: fixed` on a scrolling page, so the page had to stop scrolling.
+- The box is the chosen button's `::before`. A tap during a slide carries on from where the box is. The online room redraws itself when
+  a rule changes, so `wireSegs` remembers the slide and the new copy picks it up.
+
+**Tested**
+- In the browser with the Reduce Motion styles forced on: every page at 375x812 scrolls to its end with nothing cut off; Rules links and
+  word links land in the right place; the slide on Play, in an online room and in the pause menu; home at 844x390 and 1280x800, with the
+  keyboard. Bot games: no problems. Not tested on a real iPhone.
+
 ## 2026-12-22: v0.17.0, pages and games fade into each other
 
 **What changed**

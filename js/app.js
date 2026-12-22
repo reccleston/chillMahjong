@@ -17,7 +17,7 @@ import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength, MIN_FANS, MIN_FAN_HELP } from './ui.js';
 import { fadeIn, fadeOut } from './fade.js';
 
-export const APP_VERSION = '0.17.0';
+export const APP_VERSION = '0.18.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -58,21 +58,16 @@ function showPage() {
   el.className = 'view';
   app.replaceChildren(el);
   app.className = `view-${name || 'menu'}`;
-  window.scrollTo(0, 0);
+  el.tabIndex = -1; // each view scrolls by itself, so give it the keyboard's arrow and Page keys
+  el.focus({ preventScroll: true });
   cleanup = view(el, { params, rest }) || null;
   // Came here from a game's menu: the back arrow goes straight back to the table.
   if (params.from === 'play' && resumeHash()) el.querySelector('.topbar .back')?.setAttribute('href', resumeHash());
   fadeIn(el);
 }
 
-// A plain "#" link makes the browser jump to the top of the old page before it fades, so go to the menu by hand.
-document.addEventListener('click', (e) => {
-  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || !e.target.closest('a[href="#"]')) return;
-  e.preventDefault();
-  history.pushState(null, '', location.pathname + location.search);
-  dispatchEvent(new HashChangeEvent('hashchange'));
-});
-if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+// The page itself never scrolls, but a phone can still nudge it to make room for the keyboard: put it back after.
+document.addEventListener('focusout', () => setTimeout(() => window.scrollTo(0, 0), 50));
 
 function mountMenu(root) {
   const st = stats();
@@ -85,6 +80,7 @@ function mountMenu(root) {
       <p>A quiet game of Chinese mahjong at the night tea house.</p>
       <div class="brand-tiles">${[31, 27, 9, 22, 32].map((t) => tileHTML(t)).join('')}</div>
     </div>
+    <div class="menu-scroll" tabindex="-1">
     <nav class="menu-cards">
       ${(() => { const g = liveGameInfo(); return g ? `<a class="card big resume" href="${g.hash}"><span class="ic">續</span><b>Resume your game</b><small>${g.online ? 'Your friends are at the table' : g.climb != null ? `Table ${g.climb + 1} of the climb` : g.story ? 'Your table with Grandma' : 'Your hand is waiting, just as you left it'}</small></a>` : ''; })()}
       <a class="card big" href="#story"><span class="ic">茶</span><b>Learn with Grandma</b><small>Nine short lessons: start here if you're new</small></a>
@@ -98,7 +94,12 @@ function mountMenu(root) {
     </nav>
     ${st.hands ? `<p class="stats">Hands played ${st.hands} · won ${st.wins} · best ${st.best} fan</p>` : ''}
     <p class="ver">v${APP_VERSION}</p>
+    </div>
   </div>`;
+  // On a computer, the wheel over the title and the arrow keys move the boxes too.
+  const boxes = root.querySelector('.menu-scroll');
+  root.querySelector('.brand').addEventListener('wheel', (e) => { boxes.scrollTop += e.deltaY; }, { passive: true });
+  if (getComputedStyle(boxes).overflowY === 'auto') boxes.focus({ preventScroll: true });
 }
 
 function mountSettings(root) {

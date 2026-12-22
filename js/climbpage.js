@@ -67,5 +67,5 @@ function pickLength(root) {
     </section>
   </div>`;
   wireSegs(root, (k, v) => { length = v; markLength(root, v); });
-  root.querySelector('#begin').onclick = () => { startClimb(length); mountClimb(root); window.scrollTo(0, 0); fadeIn(root); };
+  root.querySelector('#begin').onclick = () => { startClimb(length); mountClimb(root); root.scrollTop = 0; fadeIn(root); };
 }

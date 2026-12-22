@@ -181,7 +181,7 @@ function runChapter(root, ch, params) {
     }
   });
 
-  function goNext() { page++; state = {}; clack(0.4); render(); window.scrollTo(0, 0); turned(); }
+  function goNext() { page++; state = {}; clack(0.4); render(); root.scrollTop = 0; turned(); }
   const turned = () => fadeIn(root.querySelector('.lesson-body, .chapter-done'));
 
   function checkPick(pg) {
