@@ -49,10 +49,11 @@ in Safari, then Share → Add to Home Screen.
   - The board fills the space: discards and the wall are sized to the largest that fits the screen, and shrink only
     when a long hand or an open tip needs the room.
   - A win lights up the winner's card with a pulsing gold border, golden fireworks and sparkles. This always
-    plays in full, even with the device's Reduce Motion on; everything else in the game respects that setting.
+    plays in full, even with the device's Reduce Motion on; so do the fades between pages. Everything else that moves respects that setting.
   - Throwing the winning tile stops the game for a moment: your tile is shown large with 出銃, and the results
     open with a red "You handed … the win" box.
   - Minimum fan: 0 (any hand), 1, 2 or 3. Fan for flowers, or for having none, pay but don't count toward it.
+  - Pages, games and cards fade into each other, also with Reduce Motion on (`js/fade.js`).
   - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.
     Each player's row shows the seat wind they played from (on the final card, in the last hand).
   - **Hint** at any time: the coach suggests a discard or a call and says why (lonely tiles, edge shapes,
@@ -175,7 +176,7 @@ points per level.
 | `js/rulespage.js`, `js/stage.js` | Rules page and the little animation engine |
 | `js/gallery.js` | Tiles & Sets |
 | `js/vocab.js`, `js/vocabpage.js` | Vocabulary data and animations, underlined definitions, speech; Words & Sayings page |
-| `js/app.js`, `js/ui.js`, `js/store.js`, `js/sound.js`, `js/cast.js` | Shell, helpers, saved settings, sounds, characters |
+| `js/app.js`, `js/ui.js`, `js/fade.js`, `js/store.js`, `js/sound.js`, `js/cast.js` | Shell, helpers, saved settings, sounds, characters |
 | `sw.js`, `manifest.webmanifest` | Offline support and Home Screen install |
 | `tools/sim.mjs` | Headless bot-vs-bot test |
 | `tools/coachsim.mjs` | How well the hints play: one seat follows every hint against three bots |

@@ -8,6 +8,7 @@ import { toCounts, shanten, winningTiles } from './hand.js';
 import { settings, setSetting, recordHand, markChapter } from './store.js';
 import { CAST, BRO, BRO_LINES, tableFor, avatar } from './cast.js';
 import { topbar, seg, wireSegs, sleep, wireTooltips, lengthHelp, markLength, MIN_FANS, MIN_FAN_HELP } from './ui.js';
+import { fadeIn, fadeOut, closeCard } from './fade.js';
 import { CLIMB, climbGame, saveClimbMatch, settleClimb } from './climb.js';
 import { clack as clackRaw, chime as chimeRaw, canPickMix, mixing, soundSettingsChanged, soundYielded, takeSoundBack } from './sound.js';
 import { callOut, loadCalls } from './calls.js';
@@ -111,14 +112,21 @@ export function mountPlay(root, { params }) {
   };
   preview();
   wireSegs(root, (k, v) => { setSetting(k, v); if (k === 'level') preview(false); if (k === 'length') markLength(root, v); });
-  root.querySelector('#start').onclick = () => {
+  root.querySelector('#start').onclick = async () => {
     const st = settings();
+    primeVoice();
     leaveRoom();
+    await fadeOut(root);
+    if (!root.isConnected) return; // went to another page meanwhile
     root.innerHTML = '';
+    fadeIn(root);
     startGame(root, { level: st.level, speed: st.speed, length: st.length, minFan: st.minFan, coach: st.coach, cast: order });
   };
   return () => live && live.suspend();
 }
+
+// Some phones only let the built-in voice speak if it first did so during a tap.
+function primeVoice() { if (settings().voice && settings().voiceLang === 'yue' && !mixing()) primeSpeech(); }
 
 function startGame(viewRoot, cfg) {
   const root = document.createElement('div');
@@ -680,12 +688,12 @@ function startGame(viewRoot, cfg) {
     const back = overlay.querySelector('[data-m=sound]');
     if (back) back.onclick = () => { takeSoundBack(); chime(); overlay.querySelector('#yielded').textContent = 'The game has the sound again.'; };
     overlay.querySelector('[data-m=resume]').onclick = () => {
-      overlay.innerHTML = '';
+      closeCard(overlay);
       unpause();
       if (autoTips() && V.turn && !V.advice) V.advice = adviseTurn(game, 0, V.turn.opts);
       render();
     };
-    overlay.querySelector('[data-m=quit]').onclick = () => { if (cfg.online) leaveRoom(); handle.destroy(); location.hash = cfg.online ? '#online' : cfg.story ? '#story' : stage ? '#climb' : '#'; };
+    overlay.querySelector('[data-m=quit]').onclick = () => { handle.leaving = true; if (cfg.online) leaveRoom(); handle.destroy(); location.hash = cfg.online ? '#online' : cfg.story ? '#story' : stage ? '#climb' : '#'; };
   }
 
   function handTilesHTML(res) {
@@ -780,7 +788,7 @@ function startGame(viewRoot, cfg) {
     return new Promise((resolve) => {
       if (cfg.online) {
         const t = setTimeout(() => V.closeResult(), RESULT_MS);
-        V.closeResult = () => { clearTimeout(t); V.closeResult = () => { V.skipResult = true; }; overlay.innerHTML = ''; V.ticker = 'Waiting for the others…'; render(); resolve(); };
+        V.closeResult = () => { clearTimeout(t); V.closeResult = () => { V.skipResult = true; }; closeCard(overlay); V.ticker = 'Waiting for the others…'; render(); resolve(); };
       }
       let html;
       const sg = cfg.storyGame;
@@ -815,14 +823,25 @@ function startGame(viewRoot, cfg) {
       overlay.innerHTML = `<div class="modal"><div class="sheet">${html}<div class="row"><button class="btn primary" id="next">${btn}</button>${sg ? `<button class="btn ghost" id="again">Play again</button>` : ''}</div></div></div>`;
       runFanCounter();
       overlay.querySelector('#next').onclick = () => {
-        overlay.innerHTML = '';
         if (cfg.online) { V.closeResult(); return; }
-        if (sg) { handle.over = true; location.hash = `#story/${cfg.story}?done=1`; return; }
+        if (sg) { handle.over = true; location.hash = `#story/${cfg.story}?done=1`; return; } // the card fades with the page
+        closeCard(overlay);
         resolve();
       };
       const again = overlay.querySelector('#again');
-      if (again) again.onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, cfg); };
+      if (again) again.onclick = () => restart(() => cfg);
     });
+  }
+
+  // Another game at the same table: this one fades out and the new one fades in.
+  async function restart(next) {
+    primeVoice();
+    await fadeOut(root);
+    const page = root.parentNode;
+    if (!root.isConnected) return; // went to another page meanwhile
+    handle.destroy();
+    startGame(page, next());
+    fadeIn(page.lastElementChild);
   }
 
   function nextDealText(r = game.lastResult || {}, nd = game.dealer) {
@@ -861,7 +880,7 @@ function startGame(viewRoot, cfg) {
       <div class="row">${won ? `<a class="btn primary" href="#climb">${last ? 'See your climb' : 'Up to the next table'}</a>` : '<button class="btn primary" id="again">Try again</button><a class="btn ghost" href="#climb">Back to the climb</a>'}</div></div></div>`;
     if (!won) dare();
     const again = overlay.querySelector('#again');
-    if (again) again.onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, climbGame()); };
+    if (again) again.onclick = () => restart(climbGame);
   }
 
   function showMatchEnd() {
@@ -880,14 +899,14 @@ function startGame(viewRoot, cfg) {
       <div class="row">${cfg.online === 'guest' ? '' : '<button class="btn primary" id="again">Play again</button>'}${cfg.online ? '<a class="btn ghost" href="#online">Room</a><button class="btn ghost" id="leave">Leave</button>' : '<a class="btn ghost" href="#">Menu</a>'}</div></div></div>`;
     dare();
     if (cfg.online) {
-      overlay.querySelector('#leave').onclick = () => { leaveRoom(); handle.destroy(); location.hash = '#online'; };
+      overlay.querySelector('#leave').onclick = () => { handle.leaving = true; leaveRoom(); handle.destroy(); location.hash = '#online'; };
       const go = overlay.querySelector('#again');
       if (go) go.onclick = () => startRound({ dealer: game.dealer });
       return;
     }
     // The deal carries on the traditional way: game.dealer already holds who deals next (the same dealer
     // after a dealer win or a draw, otherwise the player on the right).
-    overlay.querySelector('#again').onclick = () => { const page = root.parentNode; handle.destroy(); startGame(page, { ...cfg, dealer: game.dealer }); };
+    overlay.querySelector('#again').onclick = () => restart(() => ({ ...cfg, dealer: game.dealer }));
   }
 
   // Story intro, then play.
@@ -896,7 +915,7 @@ function startGame(viewRoot, cfg) {
     if (intro?.intro) {
       await new Promise((r) => {
         overlay.innerHTML = `<div class="modal"><div class="sheet small"><div class="story-outro">${avatar(intro.introBy || 'nainai')}<p>${intro.intro}</p></div><div class="row"><button class="btn primary" id="go">Let's play</button></div></div></div>`;
-        overlay.querySelector('#go').onclick = () => { overlay.innerHTML = ''; r(); };
+        overlay.querySelector('#go').onclick = () => { closeCard(overlay); r(); };
       });
     }
     if (cfg.online) currentRoom().onNews = (seat, text) => { if (!V.dead && game.p) noteHTML(seat, text); };
@@ -930,6 +949,7 @@ function startGame(viewRoot, cfg) {
 
   const handle = {
     cfg, over: false,
+    leaving: false, // on the way to another page: the table stays in view while it fades
     suspend() { V.paused = !cfg.online; },
     attach(viewRoot) {
       viewRoot.appendChild(root);
@@ -947,7 +967,7 @@ function startGame(viewRoot, cfg) {
       document.removeEventListener('click', primeSpeech);
       window.removeEventListener('resize', onResize);
       unTipFlowers();
-      root.remove();
+      if (!handle.leaving) root.remove();
       if (live === handle) live = null;
     },
   };

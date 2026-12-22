@@ -15,8 +15,9 @@ import { mountWords, openWordCard } from './vocabpage.js';
 import { glossify, termTip, GLOSS_AREAS } from './vocab.js';
 import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength, MIN_FANS, MIN_FAN_HELP } from './ui.js';
+import { fadeIn, fadeOut } from './fade.js';
 
-export const APP_VERSION = '0.16.0';
+export const APP_VERSION = '0.17.0';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -35,7 +36,17 @@ const VIEWS = {
 
 export function go(hash) { location.hash = hash; }
 
-function route() {
+// Changing page: the old one fades out, then the new one fades in. Another change during the fade just moves the goal.
+let leaving = false;
+async function route() {
+  if (leaving) return;
+  leaving = true;
+  await fadeOut(app.firstElementChild);
+  leaving = false;
+  showPage();
+}
+
+function showPage() {
   if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
   const h = location.hash.replace(/^#/, '');
   const [path, query] = h.split('?');
@@ -51,7 +62,17 @@ function route() {
   cleanup = view(el, { params, rest }) || null;
   // Came here from a game's menu: the back arrow goes straight back to the table.
   if (params.from === 'play' && resumeHash()) el.querySelector('.topbar .back')?.setAttribute('href', resumeHash());
+  fadeIn(el);
 }
+
+// A plain "#" link makes the browser jump to the top of the old page before it fades, so go to the menu by hand.
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || !e.target.closest('a[href="#"]')) return;
+  e.preventDefault();
+  history.pushState(null, '', location.pathname + location.search);
+  dispatchEvent(new HashChangeEvent('hashchange'));
+});
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 function mountMenu(root) {
   const st = stats();
@@ -173,7 +194,7 @@ if (invite.get('join')) {
   invite.delete('join');
   history.replaceState(null, '', `${location.pathname}${invite.size ? `?${invite}` : ''}#online?join=${encodeURIComponent(code)}`);
 }
-route();
+showPage();
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
   // An installed app can stay open for days, so look for a new version whenever it comes back to the front, and switch

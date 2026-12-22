@@ -4,6 +4,7 @@ import { CLIMB, startClimb, clearClimb, climbGame } from './climb.js';
 import { climb, settings } from './store.js';
 import { CAST, avatar } from './cast.js';
 import { topbar, seg, wireSegs, LENGTHS, lengthHelp, markLength } from './ui.js';
+import { fadeIn } from './fade.js';
 import { liveGameInfo, endClimbGame } from './play.js';
 
 export function mountClimb(root) {
@@ -42,6 +43,7 @@ export function mountClimb(root) {
     endClimbGame();
     clearClimb();
     mountClimb(root);
+    fadeIn(root);
   };
 }
 
@@ -65,5 +67,5 @@ function pickLength(root) {
     </section>
   </div>`;
   wireSegs(root, (k, v) => { length = v; markLength(root, v); });
-  root.querySelector('#begin').onclick = () => { startClimb(length); mountClimb(root); window.scrollTo(0, 0); };
+  root.querySelector('#begin').onclick = () => { startClimb(length); mountClimb(root); window.scrollTo(0, 0); fadeIn(root); };
 }

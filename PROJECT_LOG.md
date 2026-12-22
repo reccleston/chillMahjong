@@ -2,6 +2,29 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-22: v0.17.0, pages and games fade into each other
+
+**What changed**
+- Changing page fades the old one out (0.15 s) and the new one in (0.26 s). Starting a game, Play again and leaving a table do the same.
+- Cards (results, table menu, word cards) fade away when closed; they already faded in. Story pages, and the steps of the online and
+  Climb pages, fade in.
+- All of it also plays with Reduce Motion on.
+
+**Why**
+- The owner wanted screens to change more smoothly, and asked for the fades even with Reduce Motion.
+
+**Decisions and findings**
+- The fades are in `js/fade.js`, run from JavaScript, because the stylesheet cuts every animation short under Reduce Motion. Only the
+  opacity changes; nothing slides or zooms.
+- A page can't be tapped while it fades out. A second page change during a fade just changes where it ends up.
+- A closed card is out of the game's way at once and only its picture fades, so the game never waits for it.
+- Links to the menu ("#") made the browser jump the old page to its top first, so the app now handles those itself.
+
+**Tested**
+- In the browser at 375x812 with the Reduce Motion styles forced on: menu, settings and back, three page changes in a row, starting,
+  pausing and leaving a game, double-tapping Play again, a story page and a word card.
+- Online in two tabs: a hand, the results, a rematch and leaving. No errors. Not tested on a real phone.
+
 ## 2026-12-16: v0.16.0, flowers don't count toward the minimum fan
 
 **What changed**

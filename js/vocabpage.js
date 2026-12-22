@@ -3,6 +3,7 @@
 import { WORDS, CATEGORIES, speak, canSpeak } from './vocab.js';
 import { makeStage } from './stage.js';
 import { topbar, esc, wireTooltips } from './ui.js';
+import { fadeOut } from './fade.js';
 
 export function mountWords(root, { params }) {
   let cat = params.cat || 'all';
@@ -118,7 +119,7 @@ export function openWordCard(id) {
   const stop = makeStage(pop.querySelector('[data-stage]'), w.frames, { cols: w.cols, rows: w.rows, maxTile: 40 });
   const unTip = wireTooltips(pop, '.word-pop [data-ptip]', (el) => PRON_TIP[el.dataset.ptip]);
   const close = () => {
-    stop(); unTip(); pop.remove();
+    stop(); unTip(); fadeOut(pop).then(() => pop.remove());
     document.removeEventListener('keydown', key);
     window.removeEventListener('hashchange', close);
     openPop = null;

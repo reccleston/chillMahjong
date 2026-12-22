@@ -7,6 +7,7 @@ import { CHAPTERS } from './storydata.js';
 import { story, markChapter } from './store.js';
 import { CAST, avatar } from './cast.js';
 import { topbar } from './ui.js';
+import { fadeIn } from './fade.js';
 import { clack, chime } from './sound.js';
 
 export function mountStory(root, { rest, params }) {
@@ -123,7 +124,7 @@ function runChapter(root, ch, params) {
     if (a) {
       const act = a.dataset.a;
       if (act === 'next' || act === 'skip') goNext();
-      if (act === 'prev') { page = Math.max(0, page - 1); state = {}; render(); }
+      if (act === 'prev') { page = Math.max(0, page - 1); state = {}; render(); turned(); }
       if (act === 'check') checkPick(pg);
       return;
     }
@@ -180,7 +181,8 @@ function runChapter(root, ch, params) {
     }
   });
 
-  function goNext() { page++; state = {}; clack(0.4); render(); window.scrollTo(0, 0); }
+  function goNext() { page++; state = {}; clack(0.4); render(); window.scrollTo(0, 0); turned(); }
+  const turned = () => fadeIn(root.querySelector('.lesson-body, .chapter-done'));
 
   function checkPick(pg) {
     const tiles = pg.type === 'waits' ? pg.candidates : pg.tiles;

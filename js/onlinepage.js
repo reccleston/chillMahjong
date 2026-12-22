@@ -3,13 +3,14 @@
 import { settings, setSetting } from './store.js';
 import { OPPONENTS, CAST, avatar } from './cast.js';
 import { topbar, seg, wireSegs, LENGTHS, esc, MIN_FANS } from './ui.js';
+import { fadeIn } from './fade.js';
 import { LEVELS } from './bots.js';
 import { canGoOnline, cleanCode, CODE_LEN } from './net.js';
 import { currentRoom, watchRoom, openRoom, enterRoom, leaveRoom, startRound, cleanName, savedSeat, lastRoom, shareRoom, whosHere } from './room.js';
 import { callOut } from './calls.js';
 
 export function mountOnline(root, { params }) {
-  let error = '';
+  let error = '', shown = null;
   // The page was reloaded mid-game: take the same chair back.
   const seat = savedSeat();
   if (!currentRoom() && seat && !params.join && canGoOnline()) enterRoom(seat);
@@ -19,6 +20,10 @@ export function mountOnline(root, { params }) {
     if (r?.phase === 'ended') { error = r.error; leaveRoom(); r = null; }
     if (!r) front(root, params, error);
     else inRoom(root, r);
+    // Fade when the page turns into something else, not each time a name or a rule on it changes.
+    const now = !r ? 'front' : root.querySelector('.wait-dots') ? 'waiting' : 'room';
+    if (shown && now !== shown) fadeIn(root);
+    shown = now;
   };
   draw();
   return watchRoom(draw);

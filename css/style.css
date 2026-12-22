@@ -753,6 +753,7 @@ body.labels .tile .lab {
   .fan-count > b.tick { animation: fanTick 0.24s ease-out !important; }
   /* Other calls and the action notes fade without moving; at 0.01ms they'd never be seen. */
   .banner { animation: stillFade 1.4s linear forwards !important; }
+  .modal { animation: fadeIn 0.2s !important; }
   .act-note { animation: stillFade var(--life, 2600ms) linear forwards !important; }
 }
 @keyframes stillFade { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
