@@ -17,7 +17,7 @@ import { callOut } from './calls.js';
 import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength, MIN_FANS, MIN_FAN_HELP } from './ui.js';
 import { fadeIn, fadeOut } from './fade.js';
 
-export const APP_VERSION = '0.18.0';
+export const APP_VERSION = '0.18.1';
 
 const app = document.getElementById('app');
 let cleanup = null;
@@ -65,6 +65,9 @@ function showPage() {
   if (params.from === 'play' && resumeHash()) el.querySelector('.topbar .back')?.setAttribute('href', resumeHash());
   fadeIn(el);
 }
+
+// iPhones ignore the page's request not to be zoomed, so stop a pinch as it starts.
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 
 // The page itself never scrolls, but a phone can still nudge it to make room for the keyboard: put it back after.
 document.addEventListener('focusout', () => setTimeout(() => window.scrollTo(0, 0), 50));

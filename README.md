@@ -54,6 +54,7 @@ in Safari, then Share → Add to Home Screen.
     open with a red "You handed … the win" box.
   - Minimum fan: 0 (any hand), 1, 2 or 3. Fan for flowers, or for having none, pay but don't count toward it.
   - Pages, games and cards fade into each other, also with Reduce Motion on (`js/fade.js`).
+  - Pinching or double-tapping doesn't zoom the game on a phone.
   - The background stays still while a page's contents scroll, with no scroll bar. The red box on option bars slides between
     choices, also with Reduce Motion on.
   - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.

@@ -2,6 +2,25 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-22: v0.18.1, no zooming on phones
+
+**What changed**
+- Pinching and double-tapping no longer zoom any part of the game. Scrolling and tapping work as before.
+
+**Why**
+- The owner had zoomed in by accident while playing.
+
+**Decisions and findings**
+- iPhone Safari ignores `user-scalable=no`, so `app.js` also stops the pinch gesture as it starts. `touch-action` covers double taps
+  and Android. Text boxes must keep a font size of 16px or more, or iPhones zoom in when one is tapped.
+- The catch: people who rely on pinch zoom to read can't use it here. The phone's own Zoom accessibility setting still works.
+
+**Tested**
+- iPhone 18 Pro simulator, iOS 27.3, Safari: the same pinch zoomed v0.18.0 a long way and did nothing on this version, on Play and at
+  the table. Scrolling, options, typing a name and the room code box work, and the page settles back when the keyboard closes. That
+  also covers the fixed-screen scrolling from v0.18.0. Double tap was tried, but the two taps may have been too slow to count as one.
+- Not tested: the game added to the Home Screen, or an Android phone.
+
 ## 2026-12-22: v0.18.0, still background, and a red box that slides
 
 **What changed**

@@ -26,7 +26,8 @@
   color-scheme: dark;
 }
 
-* { box-sizing: border-box; }
+/* Fingers can scroll and tap, but not pinch or double-tap to zoom (app.js stops the pinch on iPhones). */
+* { box-sizing: border-box; touch-action: pan-x pan-y; }
 /* The page stays put, background and all; each view scrolls inside it. */
 html, body { margin: 0; height: 100%; overflow: hidden; }
 #app { position: fixed; inset: 0; }
