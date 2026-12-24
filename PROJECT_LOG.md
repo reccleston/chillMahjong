@@ -2,6 +2,26 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-24: v0.19.1, your tray wraps your tiles
+
+**What changed**
+- The panel under your tiles is now as wide as a full hand, with even space at both ends. On a phone held upright the end tiles used
+  to stick out past it; on its side the tiles ran far past it; on a computer it stretched across the whole screen.
+- On a phone held sideways the side players' tiles are a little smaller, so two sets fit in a row.
+
+**Why**
+- Asked for by the owner.
+
+**Decisions and findings**
+- The width comes from the tiles (`--tray` in `css/style.css`), not the page layout. It keeps the width of 14 tiles when sets move up
+  to the row above, so it doesn't jump about during a hand. Upright, the gaps between tiles went from 2px to 1px to keep tile size.
+- The wider tray took room from Grandma's tip on a sideways phone, so the tip starts higher and shows four lines; tap it for the rest.
+
+**Tested**
+- Measured with 14 tiles at 320x568, 375x812, 402x874, 768x1024, 1024x768, 1280x800, 667x375 and 844x390: even ends, no overlaps.
+  With sets called and the tip open, upright, sideways and on a computer; with four sets and flowers beside the tray, sideways.
+- iPhone 18 Pro simulator, iOS 27.3, Safari, upright and sideways. Not tested: a real phone.
+
 ## 2026-12-24: v0.19.0, only the game's buttons change page
 
 **What changed**

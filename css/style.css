@@ -252,10 +252,14 @@ body.labels .tile .lab {
   --mw: 23px;
   /* --pw, --cw, --side and --long are worked out for the screen by js/boardfit.js */
   --pw: 24px; --cw: 90px; --side: 4; --long: 8;
-  --hw: min(calc((100vw - 16px - var(--safe-l) - var(--safe-r)) / 14.8), 54px, calc(var(--full) * 0.075));
+  /* Your tray is as wide as a full hand: 14 tiles (--hw), the space before the drawn one (0.4) and 13 gaps, plus its padding.
+     It keeps that width as sets move up to the row above, so it doesn't jump about. */
+  --hgap: 2px; --mpad: 10px;
+  --tray: calc(var(--hw) * 14.4 + var(--hgap) * 13 + var(--mpad) * 2 + 2px);
+  --hw: min(calc((100vw - 14px - var(--safe-l) - var(--safe-r) - var(--hgap) * 13 - var(--mpad) * 2) / 14.4), 54px, calc(var(--full) * 0.075));
   position: relative; height: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: "left top right" "center center center" "me me me";
   gap: 6px;
@@ -309,13 +313,13 @@ body.labels .tile .lab {
 .compass .wall { font-weight: 700; font-size: max(13px, calc(var(--cw) * 0.105)); line-height: 1.1; }
 .compass .ticker { font-size: max(10px, calc(var(--cw) * 0.07)); line-height: 1.25; color: var(--cream); opacity: 0.85; max-height: 3.8em; overflow: hidden; }
 
-.me { grid-area: me; min-width: 0; background: rgba(10, 20, 16, 0.5); border: 1px solid rgba(217, 168, 78, 0.18); border-radius: 14px; padding: 6px 6px 4px; }
+.me { grid-area: me; justify-self: center; width: var(--tray); min-width: 0; background: rgba(10, 20, 16, 0.5); border: 1px solid rgba(217, 168, 78, 0.18); border-radius: 14px; padding: 6px var(--mpad) 4px; }
 .me-row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; min-height: 34px; }
 .me-row .who { flex: none; }
 .me-row .avatar { width: 28px; height: 28px; font-size: 15px; }
 .my-melds { display: flex; flex-wrap: wrap; align-items: flex-end; --tw: min(calc(var(--hw) * 0.78), 34px); gap: 2px 0; }
 .status { margin-left: auto; font-size: 12.5px; color: var(--jade2); font-weight: 600; text-align: right; }
-.hand { --tw: var(--hw); display: flex; justify-content: center; align-items: flex-end; gap: 2px; padding: 12px 0 4px; min-height: calc(var(--hw) * 1.34 + 22px); }
+.hand { --tw: var(--hw); display: flex; justify-content: center; align-items: flex-end; gap: var(--hgap); padding: 12px 0 4px; min-height: calc(var(--hw) * 1.34 + 22px); }
 .hand .tile { cursor: default; }
 .hand.my-turn .tile { cursor: pointer; }
 .hand.my-turn .tile:hover { transform: translateY(-6%); }
@@ -376,10 +380,10 @@ body.labels .tile .lab {
 @media (min-aspect-ratio: 4/3) and (max-height: 500px) {
   /* A phone held sideways: tighten everything. */
   .table { gap: 4px; --mw: min(calc(var(--full) / 19), 22px); --hw: min(calc((100vw - 220px) / 14.6), calc(var(--full) * 0.105)); grid-template-columns: minmax(130px, 17vw) minmax(0, 1fr) minmax(130px, 17vw); grid-template-areas: "left top right" "left center right" "left me right"; }
-  .opp-left, .opp-right { align-self: start; margin-top: 40px; }
+  .opp-left, .opp-right { align-self: start; margin-top: 40px; padding: 6px; --mw: min(calc(var(--full) / 19), calc((max(130px, 17vw) - 20px) / 6.6)); } /* two sets to a row, so four don't reach your tray */
   .opp-top { width: auto; max-width: 100%; display: flex; align-items: center; gap: 14px; padding: 4px 10px; }
   .opp-top .opp-tiles { margin: 0; }
-  .me { padding: 3px 6px 2px; }
+  .me { padding: 3px var(--mpad) 2px; }
   .me-row { min-height: 26px; }
   .hand { padding-top: 8px; min-height: calc(var(--hw) * 1.34 + 14px); }
   .actions { min-height: 38px; }
@@ -390,18 +394,24 @@ body.labels .tile .lab {
   .coach { max-height: 34dvh; padding: 5px 8px; cursor: pointer; margin-top: 2px; }
   /* Grandma's tip sits under the left player's card, so it doesn't squeeze the board. Tap it to read it all. */
   .me { position: static; }
-  .me > .coach { position: absolute; z-index: 12; left: calc(6px + var(--safe-l)); top: 132px; width: max(130px, 17vw); max-height: none; height: calc(var(--full) - 132px - var(--hw) * 1.34 - 66px); margin: 0; padding: 6px 8px; overflow: hidden; }
+  .me > .coach { position: absolute; z-index: 12; left: calc(6px + var(--safe-l)); top: 118px; width: max(130px, 17vw); height: auto; max-height: max(56px, calc(var(--full) - 118px - var(--hw) * 1.34 - 116px - var(--safe-b))); margin: 0; padding: 6px 8px; overflow: hidden; }
   .me > .coach .avatar { display: none; }
   .me > .coach .coach-text p { font-size: 11.5px; line-height: 1.3; padding-right: 12px; }
-  .me > .coach:not(.open) .coach-text p { -webkit-line-clamp: 7; }
-  .me > .coach.open { width: min(340px, 60vw); height: auto; max-height: calc(var(--full) - 140px); overflow: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+  .me > .coach:not(.open) .coach-text p { -webkit-line-clamp: 4; }
+  .me > .coach.open { width: min(340px, 60vw); height: auto; max-height: calc(var(--full) - 126px); overflow: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
   .coach .avatar { width: 26px; height: 26px; font-size: 14px; }
   .coach-text > b { display: none; }
   .coach-text p { font-size: 12.5px; }
   .coach:not(.open) .coach-text p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 }
 @media (max-width: 500px) {
-  .table { --mw: 20px; }
+  .table {
+    --mw: 20px;
+    /* Upright there's no width to spare: the tray goes almost to the edges, so the tiles keep their size. */
+    --hgap: 1px; --mpad: 4px;
+    --hw: min(calc((100vw - 6px - var(--safe-l) - var(--safe-r) - var(--hgap) * 13 - var(--mpad) * 2) / 14.4), calc(var(--full) * 0.075));
+  }
+  .me { margin: 0 -4px; }
   .opp { padding: 6px; }
   .opp .avatar { width: 27px; height: 27px; font-size: 14px; }
   .who { gap: 5px; }

@@ -18,7 +18,7 @@ import { topbar, seg, wireSegs, wireTooltips, lengthHelp, markLength, MIN_FANS, 
 import { fadeIn, fadeOut } from './fade.js';
 import { here } from './nav.js';
 
-export const APP_VERSION = '0.19.0';
+export const APP_VERSION = '0.19.1';
 
 const app = document.getElementById('app');
 let cleanup = null;
