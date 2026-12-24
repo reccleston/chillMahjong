@@ -16,6 +16,7 @@ import { celebrate } from './fireworks.js';
 import { fitBoard } from './boardfit.js';
 import { STORY_GAMES } from './storydata.js';
 import { currentRoom, leaveRoom, watchRoom, startRound, seatControllers, shareGame, guestsReady, shareRoom, whosHere, LIMIT, RESULT_MS } from './room.js';
+import { go, here } from './nav.js';
 import { fanCN, primeSpeech } from './vocab.js';
 
 const POS = ['me', 'right', 'top', 'left'];
@@ -49,13 +50,13 @@ export function mountPlay(root, { params }) {
     else if (r?.startCfg?.round === round && r.phase === 'playing') {
       if (live) live.destroy();
       startGame(root, r.startCfg);
-    } else { location.replace('#online'); return null; }
+    } else { go('#online'); return null; }
     return () => live && live.suspend();
   }
   if (params.climb) {
     if (!(live && !live.over && !live.settled && live.cfg.climb != null)) {
       const cfg = climbGame();
-      if (!cfg) { location.replace('#climb'); return null; }
+      if (!cfg) { go('#climb'); return null; }
       leaveRoom(); // sitting down at another table means leaving your friends'
       if (live) live.destroy();
       startGame(root, cfg);
@@ -134,7 +135,7 @@ function startGame(viewRoot, cfg) {
   viewRoot.appendChild(root);
   // The table only makes noise while it's the page on screen: not after leaving it, and not while
   // the player reads the Rules or Words in another tab.
-  const onScreen = () => !V.dead && !document.hidden && root.isConnected && /^#play/.test(location.hash || '#play');
+  const onScreen = () => !V.dead && !document.hidden && root.isConnected && /^#play/.test(here());
   const clack = (n) => { if (onScreen()) clackRaw(n); };
   const chime = (n) => { if (onScreen()) chimeRaw(n); };
   const cast = [cfg.me || 'you', ...cfg.cast];
@@ -218,7 +219,7 @@ function startGame(viewRoot, cfg) {
         const w = overlay.querySelector('#wait');
         if (w) { w.textContent = why; return; }
         handle.over = true; cancelAsk();
-        overlay.innerHTML = `<div class="modal"><div class="sheet small"><h2>The table has closed</h2><p>${why}</p><div class="row"><a class="btn primary" href="#online">Play online again</a><a class="btn ghost" href="#">Menu</a></div></div></div>`;
+        overlay.innerHTML = `<div class="modal"><div class="sheet small"><h2>The table has closed</h2><p>${why}</p><div class="row"><a class="btn primary" role="link" tabindex="0" data-go="#online">Play online again</a><a class="btn ghost" role="link" tabindex="0" data-go="#">Menu</a></div></div></div>`;
       },
     });
   }
@@ -588,8 +589,14 @@ function startGame(viewRoot, cfg) {
     const set = (k, v) => tableEl.style.setProperty(k, v);
     set('--pw', `${f.pw}px`); set('--cw', `${f.cw}px`); set('--side', f.side); set('--long', f.long);
   }
-  const onResize = () => { if (!V.dead && root.isConnected && game.p) sizeBoard(); };
-  window.addEventListener('resize', onResize);
+  // Watch the table itself, not the window: a phone being turned reports the change before everything has its new size.
+  const onResize = new ResizeObserver(() => {
+    if (V.dead || !tableEl.isConnected || !game.p || !tableEl.querySelector('.center')) return;
+    fit = null;
+    for (const k of ['--pw', '--cw', '--side', '--long']) tableEl.style.removeProperty(k); // or the old board pads the space
+    sizeBoard();
+  });
+  onResize.observe(tableEl);
 
   // ----------------------------------------------------------- input
 
@@ -675,8 +682,8 @@ function startGame(viewRoot, cfg) {
       ${soundYielded() && (settings().sound || settings().voice) ? '<p class="hint" id="yielded">Another app has the sound, so the game is quiet. <button class="btn ghost sm" data-m="sound">🔊 Play the game\'s sound instead</button></p>' : canPickMix() && !settings().overSilent ? '<p class="hint">No sound? Turn off silent mode on your iPhone, or change this in Settings.</p>' : ''}
       <div class="row">
         <button class="btn primary" data-m="resume">${cfg.online ? 'Back to the game' : 'Resume'}</button>
-        <a class="btn ghost" href="#rules?from=play">Rules</a>
-        <a class="btn ghost" href="#words?from=play">Words</a>
+        <a class="btn ghost" role="link" tabindex="0" data-go="#rules?from=play">Rules</a>
+        <a class="btn ghost" role="link" tabindex="0" data-go="#words?from=play">Words</a>
         <button class="btn ghost" data-m="quit">Leave table</button>
       </div></div></div>`;
     wireSegs(overlay, (k, v) => {
@@ -693,7 +700,7 @@ function startGame(viewRoot, cfg) {
       if (autoTips() && V.turn && !V.advice) V.advice = adviseTurn(game, 0, V.turn.opts);
       render();
     };
-    overlay.querySelector('[data-m=quit]').onclick = () => { handle.leaving = true; if (cfg.online) leaveRoom(); handle.destroy(); location.hash = cfg.online ? '#online' : cfg.story ? '#story' : stage ? '#climb' : '#'; };
+    overlay.querySelector('[data-m=quit]').onclick = () => { handle.leaving = true; if (cfg.online) leaveRoom(); handle.destroy(); go(cfg.online ? '#online' : cfg.story ? '#story' : stage ? '#climb' : '#'); };
   }
 
   function handTilesHTML(res) {
@@ -824,7 +831,7 @@ function startGame(viewRoot, cfg) {
       runFanCounter();
       overlay.querySelector('#next').onclick = () => {
         if (cfg.online) { V.closeResult(); return; }
-        if (sg) { handle.over = true; location.hash = `#story/${cfg.story}?done=1`; return; } // the card fades with the page
+        if (sg) { handle.over = true; go(`#story/${cfg.story}?done=1`); return; } // the card fades with the page
         closeCard(overlay);
         resolve();
       };
@@ -877,7 +884,7 @@ function startGame(viewRoot, cfg) {
       ${scoresHTML({ scores: game.scores, delta: [0, 0, 0, 0] }, true)}
       ${tallyHTML()}
       ${won ? '' : dareHTML()}
-      <div class="row">${won ? `<a class="btn primary" href="#climb">${last ? 'See your climb' : 'Up to the next table'}</a>` : '<button class="btn primary" id="again">Try again</button><a class="btn ghost" href="#climb">Back to the climb</a>'}</div></div></div>`;
+      <div class="row">${won ? `<a class="btn primary" role="link" tabindex="0" data-go="#climb">${last ? 'See your climb' : 'Up to the next table'}</a>` : '<button class="btn primary" id="again">Try again</button><a class="btn ghost" role="link" tabindex="0" data-go="#climb">Back to the climb</a>'}</div></div></div>`;
     if (!won) dare();
     const again = overlay.querySelector('#again');
     if (again) again.onclick = () => restart(climbGame);
@@ -896,12 +903,12 @@ function startGame(viewRoot, cfg) {
       <p class="small next-deal">${nextDealText()}</p>
       ${dareHTML()}
       ${cfg.online === 'guest' ? `<p class="small next-deal" id="wait">Waiting for ${cfg.host} to start the next game…</p>` : ''}
-      <div class="row">${cfg.online === 'guest' ? '' : '<button class="btn primary" id="again">Play again</button>'}${cfg.online ? '<a class="btn ghost" href="#online">Room</a><button class="btn ghost" id="leave">Leave</button>' : '<a class="btn ghost" href="#">Menu</a>'}</div></div></div>`;
+      <div class="row">${cfg.online === 'guest' ? '' : '<button class="btn primary" id="again">Play again</button>'}${cfg.online ? '<a class="btn ghost" role="link" tabindex="0" data-go="#online">Room</a><button class="btn ghost" id="leave">Leave</button>' : '<a class="btn ghost" role="link" tabindex="0" data-go="#">Menu</a>'}</div></div></div>`;
     dare();
     if (cfg.online) {
-      overlay.querySelector('#leave').onclick = () => { handle.leaving = true; leaveRoom(); handle.destroy(); location.hash = '#online'; };
-      const go = overlay.querySelector('#again');
-      if (go) go.onclick = () => startRound({ dealer: game.dealer });
+      overlay.querySelector('#leave').onclick = () => { handle.leaving = true; leaveRoom(); handle.destroy(); go('#online'); };
+      const again = overlay.querySelector('#again');
+      if (again) again.onclick = () => startRound({ dealer: game.dealer });
       return;
     }
     // The deal carries on the traditional way: game.dealer already holds who deals next (the same dealer
@@ -965,7 +972,7 @@ function startGame(viewRoot, cfg) {
       game.abort();
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('click', primeSpeech);
-      window.removeEventListener('resize', onResize);
+      onResize.disconnect();
       unTipFlowers();
       if (!handle.leaving) root.remove();
       if (live === handle) live = null;

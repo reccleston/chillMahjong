@@ -14,7 +14,7 @@ const row = (k, tiles, x0, y, o = {}, gap = 1) => tiles.map((t, i) => [`${k}${i}
 const RULES = [
   {
     id: 'tiles', title: 'The tiles', cn: '牌',
-    text: '<p>A set has <b>144 tiles</b>: three suits (Dots, Bamboo, Characters) numbered 1-9, four copies each (108); four winds and three dragons, four copies each (28); and eight one-of-a-kind flowers and seasons (8).</p><p>See every tile on the <a href="#tiles">Tiles &amp; Sets</a> page.</p>',
+    text: '<p>A set has <b>144 tiles</b>: three suits (Dots, Bamboo, Characters) numbered 1-9, four copies each (108); four winds and three dragons, four copies each (28); and eight one-of-a-kind flowers and seasons (8).</p><p>See every tile on the <a role="link" tabindex="0" data-go="#tiles">Tiles &amp; Sets</a> page.</p>',
     cols: 9, rows: 4,
     frames: [
       { cap: 'Dots: 1 to 9', t: row('d', [9, 10, 11, 12, 13, 14, 15, 16, 17], 0, 0) },
@@ -165,8 +165,8 @@ const RULES = [
 export function mountRules(root) {
   root.innerHTML = `${topbar('Rules')}
   <div class="page rules">
-    <p class="intro">New words? Every underlined word explains itself when you hover or tap it, and <a href="#words">Words &amp; Sayings</a> has them all with animations. These are <b>Hong Kong style</b> rules, the most common kind of Chinese mahjong. Four players, 144 tiles. Build a hand of four sets and a pair before anyone else does.</p>
-    <nav class="toc">${RULES.map((r) => `<a href="#rules" data-jump="${r.id}">${r.title.replace(/ [^\x00-\x7F].*$/, '')}</a>`).join('')}<a href="#rules" data-jump="fan">Scoring (fan)</a></nav>
+    <p class="intro">New words? Every underlined word explains itself when you hover or tap it, and <a role="link" tabindex="0" data-go="#words">Words &amp; Sayings</a> has them all with animations. These are <b>Hong Kong style</b> rules, the most common kind of Chinese mahjong. Four players, 144 tiles. Build a hand of four sets and a pair before anyone else does.</p>
+    <nav class="toc">${RULES.map((r) => `<a role="link" tabindex="0" data-jump="${r.id}">${r.title.replace(/ [^\x00-\x7F].*$/, '')}</a>`).join('')}<a role="link" tabindex="0" data-jump="fan">Scoring (fan)</a></nav>
     ${RULES.map((r, i) => `<section class="rule" id="r-${r.id}">
       <div class="rule-text"><h2><span class="cn">${r.cn}</span>${i + 1}. ${r.title}</h2>${r.text}</div>
       <div class="rule-stage" data-rule="${i}"></div>

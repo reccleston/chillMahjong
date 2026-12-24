@@ -121,7 +121,7 @@ export function openWordCard(id) {
   const close = () => {
     stop(); unTip(); fadeOut(pop).then(() => pop.remove());
     document.removeEventListener('keydown', key);
-    window.removeEventListener('hashchange', close);
+    window.removeEventListener('pagechange', close);
     openPop = null;
   };
   const key = (e) => { if (e.key === 'Escape') close(); };
@@ -131,7 +131,7 @@ export function openWordCard(id) {
     if (b) speak(b.dataset.say, b.dataset.lang);
   });
   document.addEventListener('keydown', key);
-  window.addEventListener('hashchange', close);
+  window.addEventListener('pagechange', close);
   openPop = close;
   pop.querySelector('[data-close]').focus();
 }

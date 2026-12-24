@@ -55,6 +55,7 @@ in Safari, then Share → Add to Home Screen.
   - Minimum fan: 0 (any hand), 1, 2 or 3. Fan for flowers, or for having none, pay but don't count toward it.
   - Pages, games and cards fade into each other, also with Reduce Motion on (`js/fade.js`).
   - Pinching or double-tapping doesn't zoom the game on a phone.
+  - Only the game's own buttons change page: the browser's back and forward do nothing, and holding a button shows no link menu.
   - The background stays still while a page's contents scroll, with no scroll bar. The red box on option bars slides between
     choices, also with Reduce Motion on.
   - Every hand ends with a fan counter, even with no minimum, and every game with a fan tally per player.
@@ -179,7 +180,7 @@ points per level.
 | `js/rulespage.js`, `js/stage.js` | Rules page and the little animation engine |
 | `js/gallery.js` | Tiles & Sets |
 | `js/vocab.js`, `js/vocabpage.js` | Vocabulary data and animations, underlined definitions, speech; Words & Sayings page |
-| `js/app.js`, `js/ui.js`, `js/fade.js`, `js/store.js`, `js/sound.js`, `js/cast.js` | Shell, helpers, saved settings, sounds, characters |
+| `js/app.js`, `js/ui.js`, `js/fade.js`, `js/nav.js`, `js/store.js`, `js/sound.js`, `js/cast.js` | Shell, helpers, saved settings, sounds, characters |
 | `sw.js`, `manifest.webmanifest` | Offline support and Home Screen install |
 | `tools/sim.mjs` | Headless bot-vs-bot test |
 | `tools/coachsim.mjs` | How well the hints play: one seat follows every hint against three bots |

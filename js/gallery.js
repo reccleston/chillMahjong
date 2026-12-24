@@ -2,6 +2,7 @@
 
 import { tileHTML, tileInfo } from './tiles.js';
 import { topbar, wireTooltips } from './ui.js';
+import { goTo } from './nav.js';
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const m = (n) => n - 1, p = (n) => 8 + n, s = (n) => 17 + n;
@@ -37,8 +38,8 @@ export function mountTiles(root, { params }) {
   root.innerHTML = `${topbar('Tiles & Sets')}
   <div class="page gallery">
     <div class="tabs" role="tablist">
-      <a href="#tiles" role="tab" aria-selected="${tab === 'tiles'}" class="${tab === 'tiles' ? 'on' : ''}">All tiles</a>
-      <a href="#tiles?tab=sets" role="tab" aria-selected="${tab === 'sets'}" class="${tab === 'sets' ? 'on' : ''}">Sets</a>
+      <a ${goTo('#tiles', 'tab')} aria-selected="${tab === 'tiles'}" class="${tab === 'tiles' ? 'on' : ''}">All tiles</a>
+      <a ${goTo('#tiles?tab=sets', 'tab')} aria-selected="${tab === 'sets'}" class="${tab === 'sets' ? 'on' : ''}">Sets</a>
     </div>
     ${tab === 'tiles' ? tilesTab() : setsTab()}
   </div>`;

@@ -23,9 +23,9 @@ function chapterList(root) {
   root.innerHTML = `${topbar("Grandma's Tea House")}
   <div class="page narrow story-list">
     <div class="story-hero">${avatar('nainai', 'xl')}<p>Rain taps on the windows of the <b>Jade Kettle</b>. Inside it's warm, the tea is hot, and Grandma has the tiles out. Nine short chapters take you from "what's a tile?" to your first game with the aunties.</p></div>
-    ${next ? `<a class="btn primary wide" href="#story/${next.id}">${Object.keys(done).length ? 'Continue' : 'Begin'}: ${next.title}</a>` : '<p class="center-text">You finished the story! Any chapter can be replayed.</p>'}
+    ${next ? `<a class="btn primary wide" role="link" tabindex="0" data-go="#story/${next.id}">${Object.keys(done).length ? 'Continue' : 'Begin'}: ${next.title}</a>` : '<p class="center-text">You finished the story! Any chapter can be replayed.</p>'}
     <ol class="chapters">
-      ${CHAPTERS.map((c, i) => `<li><a href="#story/${c.id}" class="chapter ${done[c.id] ? 'done' : ''} ${next === c ? 'next' : ''}">
+      ${CHAPTERS.map((c, i) => `<li><a role="link" tabindex="0" data-go="#story/${c.id}" class="chapter ${done[c.id] ? 'done' : ''} ${next === c ? 'next' : ''}">
         <span class="ch-cn">${c.cn}</span><span class="ch-txt"><small>Chapter ${i + 1}</small><b>${c.title}</b><em>${c.blurb}</em></span><span class="ch-mark">${done[c.id] ? '✓' : ''}</span></a></li>`).join('')}
     </ol>
   </div>`;
@@ -62,8 +62,8 @@ function runChapter(root, ch, params) {
       markChapter(ch.id);
       const nxt = CHAPTERS[idx + 1];
       body = `<div class="chapter-done"><div class="seal">完</div><h2>Chapter ${idx + 1} complete</h2><p>${ch.title}</p>
-        ${nxt ? `<a class="btn primary" href="#story/${nxt.id}">Next: ${nxt.title}</a>` : `<p>That's the whole story. Grandma would love a rematch any time.</p><a class="btn primary" href="#play">Play a game</a>`}
-        <a class="btn ghost" href="#story">All chapters</a></div>`;
+        ${nxt ? `<a class="btn primary" role="link" tabindex="0" data-go="#story/${nxt.id}">Next: ${nxt.title}</a>` : `<p>That's the whole story. Grandma would love a rematch any time.</p><a class="btn primary" role="link" tabindex="0" data-go="#play">Play a game</a>`}
+        <a class="btn ghost" role="link" tabindex="0" data-go="#story">All chapters</a></div>`;
       root.innerHTML = `${topbar(ch.title, '#story')}<div class="page narrow lesson">${body}</div>`;
       chime();
       return;
@@ -97,7 +97,7 @@ function runChapter(root, ch, params) {
     } else if (pg.type === 'game') {
       const done = story().done[ch.id];
       body = `<div class="game-call">${avatar('nainai', 'xl')}<p>${done ? 'You played this hand already. Play it again, or carry on.' : 'Time to play a real hand.'}</p>
-        <a class="btn primary wide" href="#play?story=${pg.id}">Sit down at the table</a></div>`;
+        <a class="btn primary wide" role="link" tabindex="0" data-go="#play?story=${pg.id}">Sit down at the table</a></div>`;
       canNext = !!done;
       nextLabel = 'Finish chapter';
     }

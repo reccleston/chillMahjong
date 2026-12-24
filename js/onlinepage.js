@@ -108,7 +108,7 @@ function inRoom(root, r) {
       ${host || playing ? '<button class="btn call wide" id="share">Share the invite link</button>' : ''}
       ${host && r.relay === 'down' ? '<p class="err small" role="alert">Can\'t reach the service that helps friends find you. Check your internet; it keeps trying.</p>' : ''}
       <div class="room-seats">${seats}</div>
-      ${playing ? `<a class="btn primary wide" href="#play?online=${r.round}">Back to the table</a>`
+      ${playing ? `<a class="btn primary wide" role="link" tabindex="0" data-go="#play?online=${r.round}">Back to the table</a>`
     : host ? `<button class="btn primary wide" id="start" ${friends ? '' : 'disabled'}>${friends ? `Start: ${people.length} players${bots ? ` and ${bots} bot${bots > 1 ? 's' : ''}` : ''}` : 'Waiting for a friend to join…'}</button>
       <p class="hint">Keep this page open while friends join: the game runs on your device.</p>`
       : '<p class="wait-dots" role="status">Waiting for the host to start…</p>'}

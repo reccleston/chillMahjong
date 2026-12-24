@@ -2,6 +2,36 @@
 
 Newest first. What changed, why, and what was tested.
 
+## 2026-12-24: v0.19.0, only the game's buttons change page
+
+**What changed**
+- The browser's back and forward (edge swipe, back button, keys) no longer move the game. Only its own buttons do.
+- Holding a button no longer shows the phone's link menu. No right-click menu, no dragging, no selecting text, except in text boxes
+  and on the room code.
+- Added to an iPhone's Home Screen, the game fills the whole screen. There was a blank strip along the bottom.
+- Typing a name or room code scrolls the box above the keyboard.
+- Turning the phone in the middle of a hand keeps the board centred.
+
+**Why**
+- The owner wants it to feel like a game, not a website. The last three were found while testing that in the installed app.
+
+**Decisions and findings**
+- New `js/nav.js`. Pages replace the current history step instead of adding one, and say so with a `pagechange` event (not
+  `hashchange`). The address still holds the page, so a reload stays put. Page buttons carry `data-go` and have no `href`.
+- In a browser tab, five spare history steps sit behind the game so back can't leave it; one wasn't enough for fast presses. The
+  installed iPhone app has none, so the swipe doesn't start at all. The way out of a tab is to close it or use the address bar.
+- iPhone Safari still slid the old page into view during the swipe, so touches within 24px of the sides are claimed as they land, and
+  a tap there is sent on by hand.
+- In the installed app iOS leaves the status bar's height off every measure but `vh`. Use `var(--full)`, not `100dvh`.
+- The board is measured with a ResizeObserver: a window resize arrives while a turning phone is still halfway.
+
+**Tested**
+- iPhone 18 Pro simulator, iOS 27.3, in Safari and added to the Home Screen: edge swipe (frames taken during it), holding menu
+  buttons, Safari's own back button, taps at the very edge, the room code box, turning the phone mid-hand, Rules from the menu.
+- Desktop browser: back on every page, pressed fast, and at random through a solo hand and an online hand with rematch and leaving.
+  Bot games "no problems".
+- Not tested: a real iPhone, or an Android phone.
+
 ## 2026-12-22: v0.18.1, no zooming on phones
 
 **What changed**

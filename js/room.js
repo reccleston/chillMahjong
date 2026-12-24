@@ -6,6 +6,7 @@ import { botController } from './bots.js';
 import { CAST, OPPONENTS, BRO } from './cast.js';
 import { toCounts } from './hand.js';
 import { hostRoom, joinRoom, randomCode, randomId } from './net.js';
+import { go } from './nav.js';
 
 /** Seconds to act before the game moves on without you. */
 export const LIMIT = { turn: 60, claim: 25 };
@@ -170,7 +171,7 @@ export function startRound(again = null) {
   r.news = (g, text) => { r.onNews?.(r.seats.indexOf(g), text); r.guests.forEach((x) => x !== g && x.peer?.send({ t: 'news', seat: rot(r.seats.indexOf(g), r.seats.indexOf(x)), text })); };
   r.tellLobby();
   stayAwake();
-  location.hash = `#play?online=${r.round}`;
+  go(`#play?online=${r.round}`);
 }
 
 /** Controllers for seats 1-3 of the host's game. */
@@ -348,8 +349,7 @@ function heard(r, m) {
     r.game = new RemoteGame(r, m);
     r.startCfg = { online: 'guest', round: m.round, resumed: m.resume, tally: m.resume ? m.tally : null, speed: ['slow', 'normal', 'fast'].includes(m.opts.speed) ? m.opts.speed : 'normal', host: m.host, me: cast[0], cast: cast.slice(1), names: m.names, level: m.opts.level, length: m.opts.length, minFan: m.opts.minFan, remote: r.game };
     stayAwake(); changed();
-    const hash = `#play?online=${m.round}`;
-    if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash;
+    go(`#play?online=${m.round}`, true);
   } else if (m.t === 'bye') { r.error = 'The host closed the room.'; saveLast(null); end(r); } else if (m.t === 'moved') { r.error = 'You carried on playing from another page.'; end(r); } else if (m.t === 'news') r.onNews?.(m.seat, m.text);
   else r.game?.receive(m);
 }

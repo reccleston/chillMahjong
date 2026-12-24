@@ -19,6 +19,7 @@
   --serif: 'Songti SC', 'STSong', 'Noto Serif SC', 'Noto Serif CJK SC', Georgia, 'Times New Roman', serif;
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
   --tw: 40px;
+  --full: 100dvh; /* the whole screen's height */
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
@@ -26,11 +27,15 @@
   color-scheme: dark;
 }
 
+/* Added to an iPhone's Home Screen, iOS leaves the status bar's height off every measure but vh, and a blank strip shows
+   at the bottom. nav.js adds .homescreen. */
+.homescreen { --full: 100vh; }
+
 /* Fingers can scroll and tap, but not pinch or double-tap to zoom (app.js stops the pinch on iPhones). */
 * { box-sizing: border-box; touch-action: pan-x pan-y; }
 /* The page stays put, background and all; each view scrolls inside it. */
-html, body { margin: 0; height: 100%; overflow: hidden; }
-#app { position: fixed; inset: 0; }
+html, body { margin: 0; height: var(--full); overflow: hidden; }
+#app { position: fixed; inset: 0 0 auto; height: var(--full); }
 .view { height: 100%; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none; }
 .view:has(> .game-host) { overflow: hidden; }
 .view, .menu-scroll, .sheet { scrollbar-width: none; }
@@ -49,8 +54,15 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-a { color: var(--gold2); }
+input, textarea { user-select: text; -webkit-user-select: text; }
+/* Page buttons aren't links (js/nav.js), so they look after their own cursor. */
+a { color: var(--gold2); cursor: pointer; }
+#app a:not([class]) { text-decoration: underline; }
+#app :is(.toc, .tabs) a { text-decoration: none; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: 0.01em; }
 button { font: inherit; color: inherit; }
 .cn { font-family: var(--serif); }
@@ -235,12 +247,12 @@ body.labels .tile .lab {
 
 /* ------------------------------------------------------------ the table */
 
-.table-wrap { position: relative; height: 100dvh; overflow: hidden; }
+.table-wrap { position: relative; height: var(--full); overflow: hidden; }
 .table {
   --mw: 23px;
   /* --pw, --cw, --side and --long are worked out for the screen by js/boardfit.js */
   --pw: 24px; --cw: 90px; --side: 4; --long: 8;
-  --hw: min(calc((100vw - 16px - var(--safe-l) - var(--safe-r)) / 14.8), 54px, calc(100dvh * 0.075));
+  --hw: min(calc((100vw - 16px - var(--safe-l) - var(--safe-r)) / 14.8), 54px, calc(var(--full) * 0.075));
   position: relative; height: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -353,8 +365,8 @@ body.labels .tile .lab {
 /* Wide screens and phones held sideways: opponents on the sides. */
 @media (min-aspect-ratio: 4/3) and (min-width: 640px) {
   .table {
-    --mw: min(calc(100dvh / 24), 30px);
-    --hw: min(calc((100vw - 40px) / 15.5), 62px, calc(100dvh * 0.095));
+    --mw: min(calc(var(--full) / 24), 30px);
+    --hw: min(calc((100vw - 40px) / 15.5), 62px, calc(var(--full) * 0.095));
     grid-template-columns: minmax(150px, 19vw) minmax(0, 1fr) minmax(150px, 19vw);
     grid-template-areas: "left top right" "left center right" "me me me";
   }
@@ -363,7 +375,7 @@ body.labels .tile .lab {
 }
 @media (min-aspect-ratio: 4/3) and (max-height: 500px) {
   /* A phone held sideways: tighten everything. */
-  .table { gap: 4px; --mw: min(calc(100dvh / 19), 22px); --hw: min(calc((100vw - 220px) / 14.6), calc(100dvh * 0.105)); grid-template-columns: minmax(130px, 17vw) minmax(0, 1fr) minmax(130px, 17vw); grid-template-areas: "left top right" "left center right" "left me right"; }
+  .table { gap: 4px; --mw: min(calc(var(--full) / 19), 22px); --hw: min(calc((100vw - 220px) / 14.6), calc(var(--full) * 0.105)); grid-template-columns: minmax(130px, 17vw) minmax(0, 1fr) minmax(130px, 17vw); grid-template-areas: "left top right" "left center right" "left me right"; }
   .opp-left, .opp-right { align-self: start; margin-top: 40px; }
   .opp-top { width: auto; max-width: 100%; display: flex; align-items: center; gap: 14px; padding: 4px 10px; }
   .opp-top .opp-tiles { margin: 0; }
@@ -378,11 +390,11 @@ body.labels .tile .lab {
   .coach { max-height: 34dvh; padding: 5px 8px; cursor: pointer; margin-top: 2px; }
   /* Grandma's tip sits under the left player's card, so it doesn't squeeze the board. Tap it to read it all. */
   .me { position: static; }
-  .me > .coach { position: absolute; z-index: 12; left: calc(6px + var(--safe-l)); top: 132px; width: max(130px, 17vw); max-height: none; height: calc(100dvh - 132px - var(--hw) * 1.34 - 66px); margin: 0; padding: 6px 8px; overflow: hidden; }
+  .me > .coach { position: absolute; z-index: 12; left: calc(6px + var(--safe-l)); top: 132px; width: max(130px, 17vw); max-height: none; height: calc(var(--full) - 132px - var(--hw) * 1.34 - 66px); margin: 0; padding: 6px 8px; overflow: hidden; }
   .me > .coach .avatar { display: none; }
   .me > .coach .coach-text p { font-size: 11.5px; line-height: 1.3; padding-right: 12px; }
   .me > .coach:not(.open) .coach-text p { -webkit-line-clamp: 7; }
-  .me > .coach.open { width: min(340px, 60vw); height: auto; max-height: calc(100dvh - 140px); overflow: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+  .me > .coach.open { width: min(340px, 60vw); height: auto; max-height: calc(var(--full) - 140px); overflow: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
   .coach .avatar { width: 26px; height: 26px; font-size: 14px; }
   .coach-text > b { display: none; }
   .coach-text p { font-size: 12.5px; }
@@ -406,8 +418,8 @@ body.labels .tile .lab {
 
 /* ------------------------------------------------------------ modal */
 
-.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(6, 4, 3, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fadeIn 0.2s; }
-.sheet { width: min(620px, 100%); max-height: calc(100dvh - 32px - var(--safe-t) - var(--safe-b)); overflow: auto; background: linear-gradient(180deg, #2c1914, #1d110d); border: 1px solid rgba(240, 207, 134, 0.5); border-radius: 20px; padding: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7); }
+.modal { position: fixed; inset: 0 0 auto; height: var(--full); z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(6, 4, 3, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fadeIn 0.2s; }
+.sheet { width: min(620px, 100%); max-height: calc(var(--full) - 32px - var(--safe-t) - var(--safe-b)); overflow: auto; background: linear-gradient(180deg, #2c1914, #1d110d); border: 1px solid rgba(240, 207, 134, 0.5); border-radius: 20px; padding: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7); }
 .sheet.small { width: min(440px, 100%); }
 .sheet h2 { margin: 0; text-align: center; color: var(--gold2); font-size: 26px; }
 .sheet .sub { text-align: center; color: var(--muted); margin: 4px 0 10px; }

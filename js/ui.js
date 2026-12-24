@@ -3,7 +3,7 @@
 import { clack } from './sound.js';
 
 export function topbar(title, back = '#') {
-  return `<header class="topbar"><a class="back" href="${back}" aria-label="Back">‹</a><h1>${title}</h1><span></span></header>`;
+  return `<header class="topbar"><a class="back" role="link" tabindex="0" data-go="${back}" aria-label="Back">‹</a><h1>${title}</h1><span></span></header>`;
 }
 
 /** Segmented control: [{v, label}] */
